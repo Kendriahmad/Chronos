@@ -1,0 +1,17 @@
+{
+  "name": "chronos-desktop",
+  "private": true,
+  "version": "2.2.0",
+  "type": "module",
+  "description": "Chronos — Islamic calendar, tasks, timers and alarms, as a desktop app.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "tauri": "tauri"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.9.0",
+    "vite": "^7.1.0"
+  }
+}

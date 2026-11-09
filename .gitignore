@@ -1,0 +1,12 @@
+# local session notes, not part of the app
+*.backup.html
+chronos-handoff*.md
+
+# desktop wrapper (Tauri) build artifacts
+desktop/node_modules/
+desktop/dist/
+desktop/src-tauri/target/
+desktop/src-tauri/gen/
+
+# local distribution copies of release binaries
+dist-release/
