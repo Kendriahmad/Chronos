@@ -22,11 +22,14 @@ Merilis **Chronos v3.0** sebagai aplikasi desktop Windows (Tauri v2) dan web man
 
 ## Decisions so far
 
-- [Q1 — Destination Target v3.0]: Rilis utama versi 3.0 dengan bentuk aplikasi desktop Windows berbasis Tauri v2 dan versi web single-file.
-- [Q2 — Modularisasi]: Kode monolitik dipecah ke modul-modul di bawah Vite untuk mempermudah perombakan UI dan penambahan fitur besar.
-- [Q3 — Tema Baru]: Akan mengadopsi tema visual baru (spesifikasi tema akan diberikan Boss secara khusus).
-- [Q4 — Fitur Inti v3.0]: Jadwal sholat online-only, perombakan task management, dan productivity management.
-- [Q5 — Workspace]: Seluruh pelacakan dan pengerjaan dipusatkan di folder proyek Antigravity: `c:\AG Projects\Chronos`.
+- [01 — Sinkronisasi Basis Kode ke Workspace Antigravity](issues/01-workspace-codebase-sync.md): Codebase v2.2.0 dipindahkan ke `c:\AG Projects\Chronos`, npm dependencies terpasang, build Vite sukses, git commit `187b279`.
+- [03 — Spesifikasi API Jadwal Sholat](issues/03-prayer-times-api-spec.md): Aladhan API (Method 11 Kemenag), deteksi lokasi otomatis IP publik + override manual di Settings, online-only (tersembunyi anggun saat offline).
+- [04 — Model Task & Productivity Management](issues/04-task-productivity-model.md): Sub-tugas (checklist anak), level prioritas (High, Med, Low), pengerjaan bertahap per bagian (*incremental*).
+- [Keputusan Boss — Prototype First]: Membangun prototype interaktif visual terlebih dahulu di [07 — Prototype Desain UI Baru Chronos v3.0](issues/07-interactive-design-prototype.md) untuk direview dan disepakati sebelum implementasi kode produksi.
+
+## Frontier (Siap Dikerjakan Sekarang)
+
+- [07 — Prototype Desain UI Baru Chronos v3.0 (Interactive Sandbox)](issues/07-interactive-design-prototype.md): Membuat mockup HTML/CSS/JS interaktif yang memvisualisasikan layout baru, sidebar collapsible, kartu jadwal sholat online, to-do bertingkat, dan opsi tema visual baru.
 
 ## Not yet specified
 

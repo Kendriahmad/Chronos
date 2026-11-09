@@ -1,8 +1,14 @@
 # 04 — Desain Spesifikasi Task Management & Productivity Overhaul
 
 Type: grilling
-Status: open
+Status: closed
 Blocked by: none
+
+## Resolution
+
+- **Struktur Task v3**: Mendukung sub-tugas (*checklist item* bertingkat di dalam tugas) dan level prioritas (High, Medium, Low).
+- **Prinsip Pengerjaan**: Dikerjakan bertahap per bagian (*incremental development*), tidak digabung sekaligus agar terverifikasi stabil di setiap rilis komponen.
+- **Integrasi Produktivitas**: Desain model disiapkan untuk dapat ditautkan dengan timer fokus / Pomodoro pada iterasi berikutnya.
 
 ## Question
 

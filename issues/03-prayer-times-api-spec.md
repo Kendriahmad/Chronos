@@ -1,8 +1,15 @@
 # 03 — Spesifikasi API & Desain UI Jadwal Sholat (Online-only)
 
 Type: research
-Status: open
+Status: closed
 Blocked by: none
+
+## Resolution
+
+- **API Penyedia**: Aladhan API (`api.aladhan.com`), metode hisab Kemenag RI (Method 11).
+- **Deteksi Lokasi**: Otomatis berdasarkan Geolocation IP publik saat pertama kali terhubung, dengan opsi ganti kota secara manual pada menu *Settings*.
+- **Perilaku Koneksi**: Fitur bersifat *online-only*. Jika tidak ada internet / offline, widget jadwal sholat tidak dimunculkan (tersembunyi secara anggun), sesuai instruksi Boss.
+- **Caching**: Data jadwal sholat per hari disimpan di cache lokal (localStorage) agar tidak boros request saat aplikasi diminimalkan/dibuka kembali dalam hari yang sama.
 
 ## Question
 
