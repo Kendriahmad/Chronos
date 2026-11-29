@@ -2,6 +2,12 @@
 *.backup.html
 chronos-handoff*.md
 
+# agent configuration & internal notes
+AGENT.md
+AGENTS.md
+docs/agents/
+prototype-v3.html
+
 # desktop wrapper (Tauri) build artifacts
 desktop/node_modules/
 desktop/dist/

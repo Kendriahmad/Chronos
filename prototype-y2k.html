@@ -1,0 +1,2246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>CHRONOS v3.0 — Y2K & Retro OS Desktop Prototype</title>
+<script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=VT323&family=Silkscreen&family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+
+<style>
+  /* =========================================================================
+     THEME CSS VARIABLES: THEME 1 (WIN98 TEAL), THEME 2 (ECRU NAVY), THEME 3 (CYBER BLISS)
+     ========================================================================= */
+  :root {
+    --theme-name: "win98";
+    --os-desktop-bg: #008080;
+    --os-desktop-pattern: radial-gradient(rgba(0, 0, 0, 0.15) 1px, transparent 0);
+    --os-desktop-pattern-size: 8px 8px;
+    --os-window-bg: #c0c0c0;
+    --os-window-fg: #000000;
+    --os-window-border-light: #ffffff;
+    --os-window-border-dark: #808080;
+    --os-window-border-black: #000000;
+    --os-titlebar-bg: linear-gradient(90deg, #000080 0%, #1084d0 100%);
+    --os-titlebar-fg: #ffffff;
+    --os-titlebar-inactive-bg: linear-gradient(90deg, #808080 0%, #b5b5b5 100%);
+    --os-btn-bg: #c0c0c0;
+    --os-btn-fg: #000000;
+    --os-btn-shadow: #808080;
+    --os-btn-highlight: #ffffff;
+    --os-taskbar-bg: #c0c0c0;
+    --os-taskbar-border: #ffffff;
+    --os-accent: #000080;
+    --os-accent-gold: #c8a227;
+    --os-highlight: #000080;
+    --os-highlight-fg: #ffffff;
+    --os-field-bg: #ffffff;
+    --os-field-fg: #000000;
+    --os-font-ui: "MS Sans Serif", "Tahoma", "Segoe UI", -apple-system, sans-serif;
+    --os-font-mono: "VT323", "Courier New", monospace;
+    --os-font-pixel: "Silkscreen", "VT323", monospace;
+  }
+
+  /* Theme 2: 19th Century Ecru & Ink Navy (Ref Image 1 & 4) */
+  [data-os-theme="ecru-navy"] {
+    --theme-name: "ecru-navy";
+    --os-desktop-bg: #ede7d8;
+    --os-desktop-pattern: linear-gradient(to right, rgba(30, 31, 75, 0.05) 1px, transparent 1px),
+                          linear-gradient(to bottom, rgba(30, 31, 75, 0.05) 1px, transparent 1px);
+    --os-desktop-pattern-size: 32px 32px;
+    --os-window-bg: #f5f0e4;
+    --os-window-fg: #1e1f4b;
+    --os-window-border-light: #fdfaf3;
+    --os-window-border-dark: #1e1f4b;
+    --os-window-border-black: #1e1f4b;
+    --os-titlebar-bg: #1e1f4b;
+    --os-titlebar-fg: #f5f0e4;
+    --os-titlebar-inactive-bg: #5a5c88;
+    --os-btn-bg: #ede7d8;
+    --os-btn-fg: #1e1f4b;
+    --os-btn-shadow: #1e1f4b;
+    --os-btn-highlight: #ffffff;
+    --os-taskbar-bg: #ede7d8;
+    --os-taskbar-border: #1e1f4b;
+    --os-accent: #1e1f4b;
+    --os-accent-gold: #c88820;
+    --os-highlight: #1e1f4b;
+    --os-highlight-fg: #ede7d8;
+    --os-field-bg: #fdfaf3;
+    --os-field-fg: #1e1f4b;
+  }
+
+  /* Theme 3: Cyber Bliss / MSN Sky (Ref Image 2 & 5) */
+  [data-os-theme="cyber-bliss"] {
+    --theme-name: "cyber-bliss";
+    --os-desktop-bg: #60a5fa;
+    --os-desktop-pattern: linear-gradient(180deg, #38bdf8 0%, #818cf8 40%, #a7f3d0 75%, #4ade80 100%);
+    --os-desktop-pattern-size: 100% 100%;
+    --os-window-bg: #e2e8f0;
+    --os-window-fg: #0f172a;
+    --os-window-border-light: #ffffff;
+    --os-window-border-dark: #94a3b8;
+    --os-window-border-black: #334155;
+    --os-titlebar-bg: linear-gradient(90deg, #2563eb 0%, #06b6d4 100%);
+    --os-titlebar-fg: #ffffff;
+    --os-titlebar-inactive-bg: linear-gradient(90deg, #64748b 0%, #94a3b8 100%);
+    --os-btn-bg: #e2e8f0;
+    --os-btn-fg: #0f172a;
+    --os-btn-shadow: #64748b;
+    --os-btn-highlight: #ffffff;
+    --os-taskbar-bg: #cbd5e1;
+    --os-taskbar-border: #ffffff;
+    --os-accent: #2563eb;
+    --os-accent-gold: #eab308;
+    --os-highlight: #2563eb;
+    --os-highlight-fg: #ffffff;
+    --os-field-bg: #ffffff;
+    --os-field-fg: #0f172a;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+  }
+
+  body {
+    background-color: var(--os-desktop-bg);
+    background-image: var(--os-desktop-pattern);
+    background-size: var(--os-desktop-pattern-size);
+    color: var(--os-window-fg);
+    font-family: var(--os-font-ui);
+    font-size: 12px;
+    height: 100vh;
+    width: 100vw;
+    overflow: hidden;
+    position: relative;
+  }
+
+  /* CRT Scanline Filter */
+  .crt-scanlines {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 999;
+    background: repeating-linear-gradient(
+      to bottom,
+      transparent 0px,
+      transparent 2px,
+      rgba(0, 0, 0, 0.08) 3px
+    );
+  }
+
+  /* =========================================================================
+     RETRO 3D BEVEL BORDERS & BUTTONS
+     ========================================================================= */
+  .win98-box-raised {
+    border-top: 2px solid var(--os-window-border-light);
+    border-left: 2px solid var(--os-window-border-light);
+    border-right: 2px solid var(--os-window-border-dark);
+    border-bottom: 2px solid var(--os-window-border-dark);
+    box-shadow: 1px 1px 0px var(--os-window-border-black);
+  }
+
+  .win98-box-sunken {
+    border-top: 2px solid var(--os-window-border-dark);
+    border-left: 2px solid var(--os-window-border-dark);
+    border-right: 2px solid var(--os-window-border-light);
+    border-bottom: 2px solid var(--os-window-border-light);
+    box-shadow: inset 1px 1px 0px var(--os-window-border-black);
+  }
+
+  .win98-btn {
+    background: var(--os-btn-bg);
+    color: var(--os-btn-fg);
+    font-family: var(--os-font-ui);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 8px;
+    border-top: 2px solid var(--os-btn-highlight);
+    border-left: 2px solid var(--os-btn-highlight);
+    border-right: 2px solid var(--os-btn-shadow);
+    border-bottom: 2px solid var(--os-btn-shadow);
+    box-shadow: 1px 1px 0px var(--os-window-border-black);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    outline: none;
+  }
+  .win98-btn:hover {
+    filter: brightness(1.05);
+  }
+  .win98-btn:active, .win98-btn.pressed {
+    border-top: 2px solid var(--os-btn-shadow);
+    border-left: 2px solid var(--os-btn-shadow);
+    border-right: 2px solid var(--os-btn-highlight);
+    border-bottom: 2px solid var(--os-btn-highlight);
+    box-shadow: inset 1px 1px 0px var(--os-window-border-black);
+    padding: 4px 7px 2px 9px;
+  }
+
+  .win98-input {
+    background: var(--os-field-bg);
+    color: var(--os-field-fg);
+    font-family: var(--os-font-ui);
+    font-size: 12px;
+    padding: 3px 6px;
+    border-top: 2px solid var(--os-window-border-dark);
+    border-left: 2px solid var(--os-window-border-dark);
+    border-right: 2px solid var(--os-window-border-light);
+    border-bottom: 2px solid var(--os-window-border-light);
+    box-shadow: inset 1px 1px 0px var(--os-window-border-black);
+    outline: none;
+    user-select: text;
+  }
+
+  /* Segmented Loading Bar */
+  .win98-progress-bar {
+    height: 18px;
+    background: var(--os-window-bg);
+    border-top: 2px solid var(--os-window-border-dark);
+    border-left: 2px solid var(--os-window-border-dark);
+    border-right: 2px solid var(--os-window-border-light);
+    border-bottom: 2px solid var(--os-window-border-light);
+    padding: 2px;
+    display: flex;
+    gap: 2px;
+    overflow: hidden;
+  }
+  .win98-progress-segment {
+    width: 10px;
+    height: 100%;
+    background: var(--os-accent);
+    flex-shrink: 0;
+  }
+
+  /* Pixel Icons */
+  .pixel-icon {
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+  }
+
+  /* =========================================================================
+     BOOT SCREEN & CRT TRANSITION STYLES
+     ========================================================================= */
+  #boot-screen {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    background: #000000;
+    color: #f1f1f1;
+    font-family: var(--os-font-mono);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .bios-gold {
+    color: #eab308;
+  }
+  .bios-cyan {
+    color: #06b6d4;
+  }
+  .bios-green {
+    color: #22c55e;
+  }
+  .bios-white {
+    color: #ffffff;
+  }
+
+  /* CRT Screen Collapse Animation (Turn off effect) */
+  @keyframes crtCollapse {
+    0% {
+      transform: scale(1, 1);
+      filter: brightness(1);
+    }
+    40% {
+      transform: scale(1, 0.005);
+      filter: brightness(3.5);
+      background: #ffffff;
+    }
+    70% {
+      transform: scale(0.02, 0.005);
+      filter: brightness(6);
+      background: #ffffff;
+      opacity: 1;
+    }
+    100% {
+      transform: scale(0, 0);
+      filter: brightness(0);
+      opacity: 0;
+    }
+  }
+
+  /* CRT Screen On Animation */
+  @keyframes crtTurnOn {
+    0% {
+      transform: scale(0.99, 0.02);
+      filter: brightness(3.5) contrast(1.5);
+      opacity: 0.7;
+    }
+    40% {
+      transform: scale(1.002, 0.98);
+      filter: brightness(1.6);
+      opacity: 0.9;
+    }
+    70% {
+      transform: scale(1, 1.01);
+      filter: brightness(1.2);
+    }
+    100% {
+      transform: scale(1, 1);
+      filter: brightness(1) contrast(1);
+      opacity: 1;
+    }
+  }
+
+  .boot-collapse-anim {
+    animation: crtCollapse 0.48s cubic-bezier(0.23, 1, 0.32, 1) forwards;
+  }
+
+  .desktop-turnon-anim {
+    animation: crtTurnOn 0.55s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+
+  /* Full Screen Blackout during transition */
+  #crt-blackout {
+    position: fixed;
+    inset: 0;
+    background: #000000;
+    z-index: 1001;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.1s ease;
+  }
+  #crt-blackout.active {
+    opacity: 1;
+  }
+
+  /* =========================================================================
+     WINDOWS DESKTOP WINDOW SYSTEM
+     ========================================================================= */
+  .os-window {
+    position: absolute;
+    background: var(--os-window-bg);
+    color: var(--os-window-fg);
+    border-top: 2px solid var(--os-window-border-light);
+    border-left: 2px solid var(--os-window-border-light);
+    border-right: 2px solid var(--os-window-border-dark);
+    border-bottom: 2px solid var(--os-window-border-dark);
+    box-shadow: 2px 2px 0px var(--os-window-border-black);
+    display: flex;
+    flex-direction: column;
+    min-width: 260px;
+    z-index: 10;
+  }
+  .os-window.active {
+    z-index: 50;
+  }
+
+  .os-titlebar {
+    background: var(--os-titlebar-bg);
+    color: var(--os-titlebar-fg);
+    padding: 3px 5px;
+    font-weight: bold;
+    font-size: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: move;
+    letter-spacing: 0.5px;
+  }
+  .os-window:not(.active) .os-titlebar {
+    background: var(--os-titlebar-inactive-bg);
+    color: #e2e8f0;
+  }
+
+  .os-window-controls {
+    display: flex;
+    gap: 3px;
+  }
+  .os-win-btn {
+    width: 16px;
+    height: 14px;
+    background: var(--os-btn-bg);
+    color: var(--os-btn-fg);
+    border-top: 1px solid var(--os-btn-highlight);
+    border-left: 1px solid var(--os-btn-highlight);
+    border-right: 1px solid var(--os-btn-shadow);
+    border-bottom: 1px solid var(--os-btn-shadow);
+    box-shadow: 1px 1px 0px var(--os-window-border-black);
+    font-size: 9px;
+    font-weight: bold;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    line-height: 1;
+  }
+  .os-win-btn:active {
+    border-top: 1px solid var(--os-btn-shadow);
+    border-left: 1px solid var(--os-btn-shadow);
+    border-right: 1px solid var(--os-btn-highlight);
+    border-bottom: 1px solid var(--os-btn-highlight);
+    padding: 1px 0 0 1px;
+  }
+
+  .os-menubar {
+    display: flex;
+    gap: 12px;
+    padding: 3px 8px;
+    border-bottom: 1px solid var(--os-window-border-dark);
+    font-size: 11px;
+    background: var(--os-window-bg);
+  }
+  .os-menu-item {
+    cursor: pointer;
+  }
+  .os-menu-item:hover {
+    background: var(--os-highlight);
+    color: var(--os-highlight-fg);
+  }
+
+  .os-statusbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 2px 6px;
+    background: var(--os-window-bg);
+    border-top: 1px solid var(--os-window-border-dark);
+    font-size: 11px;
+  }
+  .os-status-cell {
+    border-top: 1px solid var(--os-window-border-dark);
+    border-left: 1px solid var(--os-window-border-dark);
+    border-right: 1px solid var(--os-window-border-light);
+    border-bottom: 1px solid var(--os-window-border-light);
+    padding: 1px 6px;
+  }
+
+  /* Desktop Icons */
+  .desktop-icon-grid {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    z-index: 5;
+  }
+  .desktop-icon {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 68px;
+    cursor: pointer;
+    text-align: center;
+    padding: 4px;
+    border: 1px dotted transparent;
+  }
+  .desktop-icon:hover {
+    background: rgba(0, 0, 128, 0.25);
+    border-color: rgba(255, 255, 255, 0.4);
+  }
+  .desktop-icon.selected {
+    background: var(--os-highlight);
+    border-color: var(--os-window-border-light);
+  }
+  .desktop-icon.selected .icon-label {
+    background: var(--os-highlight);
+    color: var(--os-highlight-fg);
+  }
+  .icon-label {
+    color: #ffffff;
+    font-size: 11px;
+    margin-top: 4px;
+    padding: 1px 3px;
+    text-shadow: 1px 1px 1px #000000;
+    line-height: 1.2;
+    word-break: break-word;
+  }
+  [data-os-theme="ecru-navy"] .icon-label {
+    color: #1e1f4b;
+    text-shadow: none;
+    font-weight: 600;
+  }
+
+  /* Taskbar at Bottom */
+  #os-taskbar {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 32px;
+    background: var(--os-taskbar-bg);
+    border-top: 2px solid var(--os-taskbar-border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 2px 4px;
+    z-index: 100;
+    box-shadow: 0 -1px 0 var(--os-window-border-black);
+  }
+
+  .start-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: bold;
+    font-size: 12px;
+    padding: 3px 8px;
+    height: 24px;
+  }
+
+  /* Start Menu Popup */
+  #start-menu {
+    position: fixed;
+    bottom: 34px;
+    left: 4px;
+    width: 220px;
+    background: var(--os-window-bg);
+    border-top: 2px solid var(--os-window-border-light);
+    border-left: 2px solid var(--os-window-border-light);
+    border-right: 2px solid var(--os-window-border-dark);
+    border-bottom: 2px solid var(--os-window-border-dark);
+    box-shadow: 2px 2px 5px rgba(0, 0, 0, 0.5);
+    display: none;
+    flex-direction: row;
+    z-index: 200;
+  }
+  #start-menu.open {
+    display: flex;
+  }
+  .start-sidebar {
+    width: 28px;
+    background: linear-gradient(180deg, #000080 0%, #1084d0 100%);
+    color: #ffffff;
+    display: flex;
+    align-items: flex-end;
+    padding: 8px 4px;
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    font-weight: bold;
+    font-size: 13px;
+    letter-spacing: 2px;
+  }
+  [data-os-theme="ecru-navy"] .start-sidebar {
+    background: #1e1f4b;
+  }
+  .start-items {
+    flex: 1;
+    padding: 4px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .start-menu-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 8px;
+    cursor: pointer;
+    font-size: 11px;
+    color: var(--os-window-fg);
+  }
+  .start-menu-item:hover {
+    background: var(--os-highlight);
+    color: var(--os-highlight-fg);
+  }
+
+  /* System Tray */
+  .systray {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 24px;
+    padding: 2px 8px;
+    background: var(--os-window-bg);
+    border-top: 1px solid var(--os-window-border-dark);
+    border-left: 1px solid var(--os-window-border-dark);
+    border-right: 1px solid var(--os-window-border-light);
+    border-bottom: 1px solid var(--os-window-border-light);
+    box-shadow: inset 1px 1px 0px var(--os-window-border-black);
+    font-size: 11px;
+  }
+
+  /* Taskbar Window Items */
+  .taskbar-items {
+    display: flex;
+    gap: 4px;
+    flex: 1;
+    margin: 0 8px;
+    overflow-x: auto;
+  }
+  .taskbar-tab {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 10px;
+    height: 24px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    max-width: 160px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Prototype Control Toolbar */
+  #prototype-toolbar {
+    position: fixed;
+    top: 8px;
+    right: 12px;
+    z-index: 150;
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    background: rgba(0, 0, 0, 0.7);
+    padding: 4px 8px;
+    border-radius: 4px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    backdrop-filter: blur(4px);
+  }
+</style>
+</head>
+<body data-os-theme="win98">
+
+<div class="crt-scanlines"></div>
+<div id="crt-blackout"></div>
+
+<!-- =========================================================================
+     PROTOTYPE QUICK TOOLBAR (TOP RIGHT)
+     ========================================================================= -->
+<div id="prototype-toolbar">
+  <span class="text-xs text-white font-mono font-bold mr-1">CHRONOS v3 Y2K</span>
+  
+  <select id="theme-selector" onchange="switchTheme(this.value)" class="text-xs bg-gray-800 text-yellow-300 border border-gray-600 px-2 py-0.5 rounded cursor-pointer font-mono">
+    <option value="win98">Theme: Win98 Teal (Ref 3)</option>
+    <option value="ecru-navy">Theme: Ecru & Ink Navy (Ref 1)</option>
+    <option value="cyber-bliss">Theme: Cyber Bliss / MSN (Ref 5)</option>
+  </select>
+
+  <button onclick="restartBootSequence()" class="text-xs bg-yellow-500 hover:bg-yellow-400 text-black font-bold px-2 py-0.5 rounded flex items-center gap-1 font-mono">
+    <span>↺</span> Replay Boot
+  </button>
+
+  <button id="btn-toggle-sound" onclick="toggleAudio()" class="text-xs bg-gray-700 hover:bg-gray-600 text-white px-2 py-0.5 rounded font-mono">
+    🔊 Sound ON
+  </button>
+
+  <a href="prototype-v3.html" target="_blank" class="text-xs bg-blue-600 hover:bg-blue-500 text-white font-bold px-2 py-0.5 rounded flex items-center gap-1 font-mono">
+    <span>⚡</span> View Brutalist Prototype
+  </a>
+</div>
+
+<!-- =========================================================================
+     PART 1: 10-SECOND RETRO BIOS / Y2K BOOT-UP SEQUENCE
+     ========================================================================= -->
+<div id="boot-screen">
+  <!-- Top BIOS Banner -->
+  <div class="p-6 pb-2 flex justify-between items-start border-b border-gray-800">
+    <div>
+      <div class="text-lg bios-white font-bold tracking-wider">CHRONOS MODULAR BIOS v3.00 (Y2K EDITION)</div>
+      <div class="text-xs text-gray-400">Copyright (C) 1999-2026 Chronos Systems Inc. All Rights Reserved.</div>
+      <div class="text-xs bios-cyan mt-1">CPU: QUANTUM TEMPORAL 80486-DX4 100MHz | MATH CO-PROCESSOR: INSTALLED</div>
+    </div>
+    <!-- EPA Energy Star Pixel Badge -->
+    <div class="border-2 border-yellow-400 p-2 text-right bg-black flex flex-col items-center">
+      <div class="text-xs text-yellow-400 font-bold tracking-widest">energy</div>
+      <div class="text-xs text-yellow-300 font-bold text-center border-t border-yellow-400 pt-0.5 mt-0.5">EPA POLLUTION PREVENTER</div>
+    </div>
+  </div>
+
+  <!-- Boot Main Content: Hourglass & Console Matrix -->
+  <div class="flex-1 flex flex-col md:flex-row p-6 gap-6 items-center justify-center">
+    
+    <!-- Left: 3D Dithered Raytraced Hourglass -->
+    <div class="flex flex-col items-center justify-center">
+      <div class="relative p-2 bg-[#0a0a0a] border-2 border-gray-700 shadow-2xl">
+        <canvas id="hourglass-canvas" width="300" height="360" class="pixel-icon bg-black"></canvas>
+        <div id="boot-lock-badge" class="hidden absolute top-4 right-4 bg-red-600 text-white font-bold text-xs px-2 py-0.5 border border-white animate-pulse">
+          LOCKED 180°
+        </div>
+      </div>
+      <div class="text-xs bios-gold mt-2 font-mono flex items-center gap-2">
+        <span class="inline-block w-2 h-2 bg-yellow-400 rounded-full animate-ping"></span>
+        <span id="hourglass-status-text">GRAVITY DISCHARGE: STAGE 1/3</span>
+      </div>
+    </div>
+
+    <!-- Right: Matrix / Cyber Console Log & Diagnostic -->
+    <div class="flex-1 max-w-xl flex flex-col h-[360px] bg-black p-4 border-2 border-gray-800">
+      <div class="flex justify-between items-center border-b border-gray-800 pb-2 mb-2 text-xs">
+        <span class="bios-gold font-bold">SYSTEM DIAGNOSTIC & TEMPORAL INIT</span>
+        <span id="boot-timer-text" class="bios-cyan font-mono">0.0s / 10.0s</span>
+      </div>
+
+      <!-- Console Stream Lines -->
+      <div id="boot-log-container" class="flex-1 font-mono text-xs overflow-hidden flex flex-col justify-end space-y-1">
+        <!-- Injected via JavaScript -->
+      </div>
+
+      <!-- Segmented Loading Progress Bar -->
+      <div class="mt-4 pt-3 border-t border-gray-800">
+        <div class="flex justify-between text-xs mb-1">
+          <span class="text-gray-400">Loading CHRONOS.SYS & V3 Desktop Shell:</span>
+          <span id="boot-pct-text" class="bios-green font-bold">0%</span>
+        </div>
+        <div class="win98-progress-bar bg-black">
+          <div id="boot-progress-fill" class="h-full flex gap-1">
+            <!-- Segment boxes injected dynamically -->
+          </div>
+        </div>
+        <div class="flex justify-between text-[11px] text-gray-500 mt-2">
+          <span>Press ESC or SPACE to Skip Boot Sequence</span>
+          <button onclick="skipBootSequence()" class="text-yellow-400 hover:underline cursor-pointer">
+            [Skip to Desktop &rarr;]
+          </button>
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- Boot Footer -->
+  <div class="p-3 bg-gray-900 border-t border-gray-800 flex justify-between text-xs text-gray-400 font-mono">
+    <span>Press <span class="bios-white font-bold">DEL</span> to enter SETUP</span>
+    <span>POST CODE: <span class="bios-green" id="post-code">0x7F</span> | TIME SYNC: <span class="bios-white">OK</span></span>
+  </div>
+</div>
+
+<!-- =========================================================================
+     PART 2: Y2K RETRO DESKTOP OS INTERFACE
+     ========================================================================= -->
+<div id="app-desktop" class="relative w-full h-full opacity-0 pointer-events-none">
+
+  <!-- Desktop Icons (Left Side) -->
+  <div class="desktop-icon-grid">
+    <div class="desktop-icon" onclick="selectDesktopIcon(this); bringToFront('win-clock');" ondblclick="bringToFront('win-clock')">
+      <svg class="w-10 h-10 pixel-icon" viewBox="0 0 32 32" fill="none">
+        <rect x="4" y="4" width="24" height="20" fill="#c0c0c0" stroke="#000000" stroke-width="2"/>
+        <rect x="7" y="7" width="18" height="14" fill="#000080"/>
+        <rect x="10" y="24" width="12" height="4" fill="#808080" stroke="#000000" stroke-width="1"/>
+        <line x1="7" y1="28" x2="25" y2="28" stroke="#000000" stroke-width="2"/>
+        <!-- Mini Hourglass inside screen -->
+        <path d="M12 9 L20 9 L17 14 L20 19 L12 19 L15 14 Z" fill="#eab308"/>
+      </svg>
+      <div class="icon-label">Chronos Core</div>
+    </div>
+
+    <div class="desktop-icon" onclick="selectDesktopIcon(this); bringToFront('win-tasks');" ondblclick="bringToFront('win-tasks')">
+      <svg class="w-10 h-10 pixel-icon" viewBox="0 0 32 32" fill="none">
+        <rect x="6" y="3" width="20" height="26" fill="#ffffff" stroke="#000000" stroke-width="2"/>
+        <path d="M20 3 L26 9 L20 9 Z" fill="#c0c0c0" stroke="#000000" stroke-width="1"/>
+        <!-- Text lines -->
+        <line x1="9" y1="12" x2="21" y2="12" stroke="#000080" stroke-width="2"/>
+        <line x1="9" y1="16" x2="23" y2="16" stroke="#000080" stroke-width="2"/>
+        <line x1="9" y1="20" x2="18" y2="20" stroke="#000080" stroke-width="2"/>
+        <!-- Small Checkmark -->
+        <path d="M19 21 L21 24 L25 18" stroke="#22c55e" stroke-width="2"/>
+      </svg>
+      <div class="icon-label">Tasks.txt</div>
+    </div>
+
+    <div class="desktop-icon" onclick="selectDesktopIcon(this); bringToFront('win-timer');" ondblclick="bringToFront('win-timer')">
+      <svg class="w-10 h-10 pixel-icon" viewBox="0 0 32 32" fill="none">
+        <rect x="4" y="4" width="24" height="24" rx="2" fill="#334155" stroke="#000000" stroke-width="2"/>
+        <circle cx="16" cy="16" r="9" fill="#000000" stroke="#e2e8f0" stroke-width="1.5"/>
+        <line x1="16" y1="16" x2="16" y2="10" stroke="#eab308" stroke-width="2"/>
+        <line x1="16" y1="16" x2="20" y2="16" stroke="#ef4444" stroke-width="1.5"/>
+        <rect x="14" y="1" width="4" height="3" fill="#94a3b8" stroke="#000000" stroke-width="1"/>
+      </svg>
+      <div class="icon-label">Timer & Alarm</div>
+    </div>
+
+    <div class="desktop-icon" onclick="selectDesktopIcon(this); bringToFront('win-islamic');" ondblclick="bringToFront('win-islamic')">
+      <svg class="w-10 h-10 pixel-icon" viewBox="0 0 32 32" fill="none">
+        <rect x="4" y="5" width="24" height="22" fill="#065f46" stroke="#000000" stroke-width="2"/>
+        <circle cx="16" cy="15" r="7" fill="#10b981"/>
+        <!-- Crescent & Star -->
+        <circle cx="17.5" cy="15" r="5" fill="#065f46"/>
+        <polygon points="13,13 14,15 12,15" fill="#facc15"/>
+        <rect x="7" y="23" width="18" height="2" fill="#facc15"/>
+      </svg>
+      <div class="icon-label">Prayer Sync</div>
+    </div>
+
+    <div class="desktop-icon" onclick="selectDesktopIcon(this); togglePopupModal();">
+      <svg class="w-10 h-10 pixel-icon" viewBox="0 0 32 32" fill="none">
+        <rect x="5" y="6" width="22" height="20" fill="#fef08a" stroke="#ca8a04" stroke-width="2"/>
+        <text x="11" y="21" font-size="16" font-weight="bold" fill="#854d0e">!</text>
+      </svg>
+      <div class="icon-label">Warning.msg</div>
+    </div>
+
+    <div class="desktop-icon" onclick="selectDesktopIcon(this)">
+      <svg class="w-10 h-10 pixel-icon" viewBox="0 0 32 32" fill="none">
+        <rect x="8" y="7" width="16" height="20" fill="#c0c0c0" stroke="#000000" stroke-width="2"/>
+        <line x1="6" y1="7" x2="26" y2="7" stroke="#000000" stroke-width="2"/>
+        <!-- Recycle symbol -->
+        <path d="M14 13 L18 13 L16 10 Z" fill="#22c55e"/>
+        <path d="M12 18 L14 15 L16 18 Z" fill="#22c55e"/>
+        <path d="M18 18 L20 15 L18 21 Z" fill="#22c55e"/>
+      </svg>
+      <div class="icon-label">Recycle Bin</div>
+    </div>
+  </div>
+
+  <!-- =======================================================================
+       WINDOW 1: TEMPORAL ENGINE (CLOCK & CALENDAR)
+       ======================================================================= -->
+  <div id="win-clock" class="os-window active" style="top: 36px; left: 110px; width: 380px;">
+    <div class="os-titlebar" onmousedown="startDragWindow(event, 'win-clock')">
+      <div class="flex items-center gap-1.5">
+        <span class="pixel-icon text-yellow-400">⏳</span>
+        <span>Chronos Core — Temporal Engine v3.0</span>
+      </div>
+      <div class="os-window-controls">
+        <button class="os-win-btn" onclick="toggleMinimize('win-clock')">_</button>
+        <button class="os-win-btn" onclick="toggleMaximize('win-clock')">□</button>
+        <button class="os-win-btn" onclick="closeWindow('win-clock')">X</button>
+      </div>
+    </div>
+
+    <div class="os-menubar">
+      <span class="os-menu-item">File</span>
+      <span class="os-menu-item">View</span>
+      <span class="os-menu-item" onclick="toggleClockMode()">Clock Mode</span>
+      <span class="os-menu-item">Timezone</span>
+      <span class="os-menu-item">Help</span>
+    </div>
+
+    <div class="p-3 bg-[var(--os-window-bg)] flex flex-col gap-3">
+      <!-- Clock Face & Digital Readout Container -->
+      <div class="win98-box-sunken p-3 bg-white flex flex-col items-center justify-center">
+        
+        <!-- Mode Switch Buttons -->
+        <div class="w-full flex justify-between items-center pb-2 mb-2 border-b border-gray-300">
+          <span class="text-[11px] font-bold text-gray-700">REAL-TIME TELEMETRY</span>
+          <div class="flex gap-1">
+            <button id="btn-mode-digital" onclick="setClockMode('digital')" class="win98-btn pressed text-[10px]">DIGITAL</button>
+            <button id="btn-mode-analog" onclick="setClockMode('analog')" class="win98-btn text-[10px]">ANALOG</button>
+          </div>
+        </div>
+
+        <!-- View A: Digital Clock -->
+        <div id="clock-view-digital" class="flex flex-col items-center py-2">
+          <div id="digital-time-display" class="font-mono text-4xl font-extrabold tracking-wider text-black">
+            16:26:45 <span class="text-sm font-normal text-gray-600">WIB</span>
+          </div>
+          <div class="text-xs text-gray-500 font-mono mt-1">UTC+07:00 • BANGKOK / JAKARTA (WIB)</div>
+        </div>
+
+        <!-- View B: Analog Clock (Canvas) -->
+        <div id="clock-view-analog" class="hidden flex flex-col items-center py-1">
+          <canvas id="analog-clock-canvas" width="160" height="160" class="pixel-icon"></canvas>
+        </div>
+
+      </div>
+
+      <!-- Gregorian & Hijri KHGT Calendar Bar -->
+      <div class="grid grid-cols-2 gap-2 text-xs">
+        <div class="win98-box-sunken p-2 bg-[var(--os-field-bg)]">
+          <div class="text-[10px] text-gray-500 font-bold uppercase">Gregorian Date</div>
+          <div id="gregorian-date-display" class="font-bold text-gray-900 mt-0.5">Wednesday, 11 Nov 2026</div>
+        </div>
+        <div class="win98-box-sunken p-2 bg-[var(--os-field-bg)]">
+          <div class="text-[10px] text-emerald-700 font-bold uppercase flex items-center justify-between">
+            <span>Hijri KHGT (1448 H)</span>
+            <span class="text-[9px] bg-emerald-100 text-emerald-800 px-1 border border-emerald-300">SYNC</span>
+          </div>
+          <div id="hijri-date-display" class="font-bold text-emerald-950 mt-0.5">2 Jumada al-Ula 1448 H</div>
+        </div>
+      </div>
+
+      <!-- Quick Action Toolbar -->
+      <div class="flex justify-between items-center pt-1 border-t border-[var(--os-window-border-dark)]">
+        <span class="text-[11px] text-gray-600">Status: Clock Synchronized</span>
+        <button onclick="playRetroBeep()" class="win98-btn text-[11px]">
+          <span>🔔</span> Test Chime
+        </button>
+      </div>
+    </div>
+
+    <div class="os-statusbar">
+      <span class="os-status-cell">Engine: READY</span>
+      <span class="os-status-cell">FPS: 60</span>
+      <span class="os-status-cell">RTC Accuracy: &plusmn;0.02ms</span>
+    </div>
+  </div>
+
+  <!-- =======================================================================
+       WINDOW 2: NOTEPAD TASK MANAGER (TASKS & PRODUCTIVITY)
+       ======================================================================= -->
+  <div id="win-tasks" class="os-window" style="top: 70px; left: 510px; width: 360px;">
+    <div class="os-titlebar" onmousedown="startDragWindow(event, 'win-tasks')">
+      <div class="flex items-center gap-1.5">
+        <span class="pixel-icon">📝</span>
+        <span>Tasks.txt — Notepad Task Manager</span>
+      </div>
+      <div class="os-window-controls">
+        <button class="os-win-btn" onclick="toggleMinimize('win-tasks')">_</button>
+        <button class="os-win-btn" onclick="toggleMaximize('win-tasks')">□</button>
+        <button class="os-win-btn" onclick="closeWindow('win-tasks')">X</button>
+      </div>
+    </div>
+
+    <div class="os-menubar">
+      <span class="os-menu-item">File</span>
+      <span class="os-menu-item">Edit</span>
+      <span class="os-menu-item">Search</span>
+      <span class="os-menu-item" onclick="filterTasks('all')">All</span>
+      <span class="os-menu-item" onclick="filterTasks('active')">Pending</span>
+      <span class="os-menu-item" onclick="filterTasks('done')">Done</span>
+    </div>
+
+    <div class="p-3 bg-[var(--os-window-bg)] flex flex-col gap-2">
+      <!-- Task Completion Segmented Progress -->
+      <div class="flex items-center justify-between text-xs">
+        <span class="font-bold">Progress:</span>
+        <span id="task-progress-ratio" class="font-mono text-gray-700">3 of 5 Done (60%)</span>
+      </div>
+      <div class="win98-progress-bar">
+        <div id="task-progress-segments" class="h-full flex gap-1">
+          <div class="win98-progress-segment"></div>
+          <div class="win98-progress-segment"></div>
+          <div class="win98-progress-segment"></div>
+        </div>
+      </div>
+
+      <!-- Task List Container -->
+      <div class="win98-box-sunken p-2 bg-white h-48 overflow-y-auto space-y-1.5" id="task-items-list">
+        <!-- Interactive Tasks -->
+        <label class="flex items-center justify-between p-1 hover:bg-blue-50 cursor-pointer border-b border-gray-100">
+          <div class="flex items-center gap-2">
+            <input type="checkbox" checked onchange="toggleTask(this)" class="cursor-pointer">
+            <span class="text-xs line-through text-gray-400">Implement Y2K OS prototype</span>
+          </div>
+          <span class="text-[10px] bg-red-100 text-red-700 px-1 font-bold border border-red-300">CRIT</span>
+        </label>
+
+        <label class="flex items-center justify-between p-1 hover:bg-blue-50 cursor-pointer border-b border-gray-100">
+          <div class="flex items-center gap-2">
+            <input type="checkbox" checked onchange="toggleTask(this)" class="cursor-pointer">
+            <span class="text-xs line-through text-gray-400">3D Hourglass 180° rotation lock</span>
+          </div>
+          <span class="text-[10px] bg-yellow-100 text-yellow-800 px-1 font-bold border border-yellow-300">HIGH</span>
+        </label>
+
+        <label class="flex items-center justify-between p-1 hover:bg-blue-50 cursor-pointer border-b border-gray-100">
+          <div class="flex items-center gap-2">
+            <input type="checkbox" checked onchange="toggleTask(this)" class="cursor-pointer">
+            <span class="text-xs line-through text-gray-400">Web Audio BIOS & Floppy sound effects</span>
+          </div>
+          <span class="text-[10px] bg-green-100 text-green-800 px-1 font-bold border border-green-300">NORM</span>
+        </label>
+
+        <label class="flex items-center justify-between p-1 hover:bg-blue-50 cursor-pointer border-b border-gray-100">
+          <div class="flex items-center gap-2">
+            <input type="checkbox" onchange="toggleTask(this)" class="cursor-pointer">
+            <span class="text-xs font-semibold text-gray-900">Add Islamic prayer telemetry offline toggle</span>
+          </div>
+          <span class="text-[10px] bg-blue-100 text-blue-800 px-1 font-bold border border-blue-300">FEATURE</span>
+        </label>
+
+        <label class="flex items-center justify-between p-1 hover:bg-blue-50 cursor-pointer">
+          <div class="flex items-center gap-2">
+            <input type="checkbox" onchange="toggleTask(this)" class="cursor-pointer">
+            <span class="text-xs font-semibold text-gray-900">Compare with Retro-Brutalist design</span>
+          </div>
+          <span class="text-[10px] bg-purple-100 text-purple-800 px-1 font-bold border border-purple-300">DESIGN</span>
+        </label>
+      </div>
+
+      <!-- Add New Task Input -->
+      <div class="flex gap-1.5 mt-1">
+        <input id="new-task-input" type="text" placeholder="Add new task..." onkeydown="if(event.key==='Enter') addNewTask()" class="win98-input flex-1 text-xs" />
+        <button onclick="addNewTask()" class="win98-btn text-xs font-bold px-3">
+          + Add
+        </button>
+      </div>
+    </div>
+
+    <div class="os-statusbar">
+      <span class="os-status-cell" id="task-count-status">5 tasks loaded</span>
+      <span class="os-status-cell">ANSI Encoding</span>
+    </div>
+  </div>
+
+  <!-- =======================================================================
+       WINDOW 3: WINAMP CHRONOS PLAYER (TIMER & ALARMS)
+       ======================================================================= -->
+  <div id="win-timer" class="os-window" style="top: 380px; left: 110px; width: 380px;">
+    <div class="os-titlebar" onmousedown="startDragWindow(event, 'win-timer')">
+      <div class="flex items-center gap-1.5">
+        <span class="pixel-icon">⚡</span>
+        <span>Winamp Timer & Alarm Console</span>
+      </div>
+      <div class="os-window-controls">
+        <button class="os-win-btn" onclick="toggleMinimize('win-timer')">_</button>
+        <button class="os-win-btn" onclick="toggleMaximize('win-timer')">□</button>
+        <button class="os-win-btn" onclick="closeWindow('win-timer')">X</button>
+      </div>
+    </div>
+
+    <div class="p-3 bg-[var(--os-window-bg)] flex flex-col gap-3">
+      <!-- Media Player Display / VU Equalizer -->
+      <div class="win98-box-sunken p-2.5 bg-black text-green-400 font-mono">
+        <div class="flex justify-between items-center text-[10px] text-gray-400 pb-1 border-b border-gray-800">
+          <span class="text-yellow-400">CHRONOS v3.0 WINAMP TIMER</span>
+          <span id="timer-kbps">128 KBPS // 44.1 KHZ</span>
+        </div>
+
+        <div class="flex items-center justify-between py-2">
+          <!-- Big Segment Display -->
+          <div id="timer-countdown" class="text-3xl font-extrabold tracking-widest text-green-400">
+            25:00
+          </div>
+          
+          <!-- Equalizer Bars Animation -->
+          <div class="flex gap-1 items-end h-8">
+            <div class="w-1.5 bg-green-500 h-6 animate-pulse"></div>
+            <div class="w-1.5 bg-green-500 h-4"></div>
+            <div class="w-1.5 bg-green-500 h-8 animate-pulse"></div>
+            <div class="w-1.5 bg-yellow-400 h-5"></div>
+            <div class="w-1.5 bg-red-500 h-7 animate-pulse"></div>
+          </div>
+        </div>
+
+        <div class="text-[10px] text-gray-400 flex justify-between">
+          <span>PINNED PRESET: <b id="timer-preset-name" class="text-white">POMODORO FOCUS</b></span>
+          <span id="timer-state-label" class="text-yellow-400">STANDBY</span>
+        </div>
+      </div>
+
+      <!-- Presets & Controls -->
+      <div class="flex flex-col gap-2">
+        <div class="grid grid-cols-4 gap-1">
+          <button onclick="setTimerPreset('focus', 25)" class="win98-btn pressed text-[10px]" id="btn-pre-25">25m Focus</button>
+          <button onclick="setTimerPreset('short', 5)" class="win98-btn text-[10px]" id="btn-pre-5">5m Break</button>
+          <button onclick="setTimerPreset('long', 15)" class="win98-btn text-[10px]" id="btn-pre-15">15m Break</button>
+          <button onclick="setTimerPreset('custom', 1)" class="win98-btn text-[10px]" id="btn-pre-1">1m Test</button>
+        </div>
+
+        <!-- Player Controls: Play, Pause, Reset -->
+        <div class="flex gap-2">
+          <button id="btn-timer-toggle" onclick="toggleTimer()" class="win98-btn flex-1 py-1 font-bold text-xs">
+            ▶ START
+          </button>
+          <button onclick="resetTimer()" class="win98-btn px-4 py-1 font-bold text-xs">
+            ⏹ RESET
+          </button>
+        </div>
+      </div>
+
+      <!-- Alarms List Table -->
+      <div class="border-t border-[var(--os-window-border-dark)] pt-2">
+        <div class="flex justify-between items-center text-[11px] mb-1">
+          <span class="font-bold">Scheduled Alarms:</span>
+          <button onclick="addNewAlarmPrompt()" class="win98-btn text-[10px]">+ New</button>
+        </div>
+        <div class="win98-box-sunken p-1.5 bg-white text-xs max-h-20 overflow-y-auto space-y-1">
+          <div class="flex justify-between items-center">
+            <span>🌅 04:30 AM — Subuh Preparation</span>
+            <input type="checkbox" checked class="cursor-pointer">
+          </div>
+          <div class="flex justify-between items-center">
+            <span>☕ 10:00 AM — Daily Standup</span>
+            <input type="checkbox" checked class="cursor-pointer">
+          </div>
+          <div class="flex justify-between items-center text-gray-400">
+            <span>🌙 22:30 PM — Bedtime Wind Down</span>
+            <input type="checkbox" class="cursor-pointer">
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="os-statusbar">
+      <span class="os-status-cell">Audio: Sound Blaster 16</span>
+      <span class="os-status-cell">Volume: 100%</span>
+    </div>
+  </div>
+
+  <!-- =======================================================================
+       WINDOW 4: ISLAMIC TELEMETRY & PRAYER SCHEDULE (ONLINE / OFFLINE TOGGLE)
+       ======================================================================= -->
+  <div id="win-islamic" class="os-window" style="top: 380px; left: 510px; width: 360px;">
+    <div class="os-titlebar" onmousedown="startDragWindow(event, 'win-islamic')">
+      <div class="flex items-center gap-1.5">
+        <span class="pixel-icon">🕌</span>
+        <span>Prayer Telemetry & Qibla Sync</span>
+      </div>
+      <div class="os-window-controls">
+        <button class="os-win-btn" onclick="toggleMinimize('win-islamic')">_</button>
+        <button class="os-win-btn" onclick="toggleMaximize('win-islamic')">□</button>
+        <button class="os-win-btn" onclick="closeWindow('win-islamic')">X</button>
+      </div>
+    </div>
+
+    <div class="os-menubar">
+      <span class="os-menu-item">Location</span>
+      <span class="os-menu-item">Method: KHGT</span>
+      <span class="os-menu-item" onclick="toggleInternetConnection()">Toggle Online/Offline</span>
+      <span class="os-menu-item">Help</span>
+    </div>
+
+    <div class="p-3 bg-[var(--os-window-bg)] flex flex-col gap-2.5">
+      <!-- Network Connectivity Banner -->
+      <div class="flex justify-between items-center p-1.5 bg-gray-100 border border-gray-300">
+        <div class="flex items-center gap-2">
+          <span id="net-led" class="inline-block w-2.5 h-2.5 bg-green-500 rounded-full"></span>
+          <span id="net-label" class="text-xs font-bold text-gray-800">ONLINE (Jakarta / WIB)</span>
+        </div>
+        <button onclick="toggleInternetConnection()" class="win98-btn text-[10px]">
+          Simulate Offline
+        </button>
+      </div>
+
+      <!-- State A: Online Prayer Schedule -->
+      <div id="prayer-online-panel" class="flex flex-col gap-2">
+        <!-- Next Prayer Countdown Banner -->
+        <div class="win98-box-sunken p-2 bg-emerald-900 text-white flex justify-between items-center">
+          <div>
+            <div class="text-[10px] text-emerald-300 uppercase tracking-wider">Next Prayer</div>
+            <div class="text-sm font-bold text-yellow-300">Ashar • 14:58 WIB</div>
+          </div>
+          <div class="text-right">
+            <div class="text-[10px] text-emerald-300">Time Remaining</div>
+            <div class="text-sm font-mono font-bold">01h 32m</div>
+          </div>
+        </div>
+
+        <!-- Prayer Times Grid -->
+        <div class="win98-box-sunken p-2 bg-white text-xs">
+          <div class="grid grid-cols-3 gap-2 text-center">
+            <div class="p-1 border border-gray-200 bg-gray-50">
+              <div class="text-[10px] text-gray-500 font-bold">Subuh</div>
+              <div class="font-bold text-gray-900">04:09</div>
+            </div>
+            <div class="p-1 border border-gray-200 bg-gray-50">
+              <div class="text-[10px] text-gray-500 font-bold">Syuruq</div>
+              <div class="font-bold text-gray-600">05:25</div>
+            </div>
+            <div class="p-1 border border-gray-200 bg-gray-50">
+              <div class="text-[10px] text-gray-500 font-bold">Dzuhur</div>
+              <div class="font-bold text-gray-900">11:41</div>
+            </div>
+            <div class="p-1 border border-emerald-400 bg-emerald-50">
+              <div class="text-[10px] text-emerald-800 font-bold">Ashar (Next)</div>
+              <div class="font-bold text-emerald-900">14:58</div>
+            </div>
+            <div class="p-1 border border-gray-200 bg-gray-50">
+              <div class="text-[10px] text-gray-500 font-bold">Maghrib</div>
+              <div class="font-bold text-gray-900">17:51</div>
+            </div>
+            <div class="p-1 border border-gray-200 bg-gray-50">
+              <div class="text-[10px] text-gray-500 font-bold">Isya</div>
+              <div class="font-bold text-gray-900">19:03</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- State B: Offline Warning Banner (Requirements: "Perlu internet dan kalau tidak ada internet tidak akan muncul") -->
+      <div id="prayer-offline-panel" class="hidden win98-box-sunken p-4 bg-gray-200 flex flex-col items-center justify-center text-center gap-2">
+        <svg class="w-10 h-10 text-yellow-600 pixel-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+          <line x1="12" y1="9" x2="12" y2="13"/>
+          <line x1="12" y1="17" x2="12.01" y2="17"/>
+        </svg>
+        <div class="text-xs font-bold text-gray-900">INTERNET CONNECTION REQUIRED</div>
+        <div class="text-[11px] text-gray-600 max-w-xs">
+          Fitur Jadwal Sholat memerlukan koneksi internet aktif untuk sinkronisasi astronomis. Koneksi saat ini terputus.
+        </div>
+        <button onclick="toggleInternetConnection()" class="win98-btn text-xs font-bold px-3 py-1 mt-1">
+          🔄 Hubungkan Kembali
+        </button>
+      </div>
+
+    </div>
+
+    <div class="os-statusbar">
+      <span class="os-status-cell">Coordinates: -6.2088, 106.8456</span>
+      <span class="os-status-cell">Qibla: 295° NW</span>
+    </div>
+  </div>
+
+  <!-- =======================================================================
+       WINDOW 5: POPUP MODAL (INSPIRED BY REF IMAGE 2 "WARNING: REALITY!")
+       ======================================================================= -->
+  <div id="win-warning" class="os-window" style="top: 200px; left: 340px; width: 310px; display: none;">
+    <div class="os-titlebar" onmousedown="startDragWindow(event, 'win-warning')">
+      <div class="flex items-center gap-1.5">
+        <span class="text-yellow-400">⚠️</span>
+        <span>WARNING: REALITY!</span>
+      </div>
+      <div class="os-window-controls">
+        <button class="os-win-btn" onclick="togglePopupModal()">X</button>
+      </div>
+    </div>
+    <div class="p-4 bg-[var(--os-window-bg)] flex flex-col gap-3">
+      <div class="flex gap-3 items-center">
+        <!-- Pixel Hourglass illustration from Image 2 -->
+        <div class="w-12 h-14 bg-blue-900 border-2 border-white p-1 flex items-center justify-center flex-shrink-0">
+          <svg class="w-8 h-10 pixel-icon" viewBox="0 0 16 20" fill="none">
+            <path d="M1 1 L15 1 L10 10 L15 19 L1 19 L6 10 Z" fill="#ffffff" stroke="#000000" stroke-width="1"/>
+            <polygon points="4,3 12,3 8,8" fill="#eab308"/>
+            <polygon points="5,17 11,17 8,14" fill="#eab308"/>
+          </svg>
+        </div>
+        <div class="text-xs">
+          <div class="font-bold text-gray-900 mb-1">TEMPORAL OVERLOAD DETECTED</div>
+          <div class="text-gray-700 leading-tight">Do you wish to enter High-Productivity Deep Focus mode now?</div>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2 border-t border-[var(--os-window-border-dark)]">
+        <button onclick="togglePopupModal(); bringToFront('win-timer'); toggleTimer();" class="win98-btn px-4 text-xs font-bold">
+          CONTINUE
+        </button>
+        <button onclick="togglePopupModal()" class="win98-btn px-4 text-xs">
+          CANCEL
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =======================================================================
+       BOTTOM TASKBAR & START MENU
+       ======================================================================= -->
+  <!-- Start Menu -->
+  <div id="start-menu">
+    <div class="start-sidebar">CHRONOS 98</div>
+    <div class="start-items">
+      <div class="start-menu-item" onclick="bringToFront('win-clock'); toggleStartMenu();">
+        <span>⏳</span> Chronos Core
+      </div>
+      <div class="start-menu-item" onclick="bringToFront('win-tasks'); toggleStartMenu();">
+        <span>📝</span> Notepad Tasks
+      </div>
+      <div class="start-menu-item" onclick="bringToFront('win-timer'); toggleStartMenu();">
+        <span>⚡</span> Winamp Timer
+      </div>
+      <div class="start-menu-item" onclick="bringToFront('win-islamic'); toggleStartMenu();">
+        <span>🕌</span> Prayer Telemetry
+      </div>
+      <div class="border-t border-gray-400 my-1"></div>
+      <div class="start-menu-item" onclick="toggleClockMode(); toggleStartMenu();">
+        <span>🔄</span> Toggle Analog/Digital
+      </div>
+      <div class="start-menu-item" onclick="switchThemeNext(); toggleStartMenu();">
+        <span>🎨</span> Next OS Theme
+      </div>
+      <div class="start-menu-item" onclick="restartBootSequence(); toggleStartMenu();">
+        <span>↺</span> Reboot System
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Taskbar -->
+  <div id="os-taskbar">
+    <button id="btn-start" onclick="toggleStartMenu()" class="win98-btn start-btn">
+      <svg class="w-4 h-4 pixel-icon" viewBox="0 0 16 16" fill="none">
+        <rect x="1" y="1" width="6" height="6" fill="#f87171"/>
+        <rect x="8" y="1" width="6" height="6" fill="#4ade80"/>
+        <rect x="1" y="8" width="6" height="6" fill="#60a5fa"/>
+        <rect x="8" y="8" width="6" height="6" fill="#facc15"/>
+      </svg>
+      <span>Start</span>
+    </button>
+
+    <div class="taskbar-items">
+      <div id="tab-win-clock" class="win98-btn taskbar-tab pressed" onclick="bringToFront('win-clock')">
+        <span>⏳</span> Temporal Engine
+      </div>
+      <div id="tab-win-tasks" class="win98-btn taskbar-tab" onclick="bringToFront('win-tasks')">
+        <span>📝</span> Tasks.txt
+      </div>
+      <div id="tab-win-timer" class="win98-btn taskbar-tab" onclick="bringToFront('win-timer')">
+        <span>⚡</span> Winamp Timer
+      </div>
+      <div id="tab-win-islamic" class="win98-btn taskbar-tab" onclick="bringToFront('win-islamic')">
+        <span>🕌</span> Prayer Sync
+      </div>
+    </div>
+
+    <!-- System Tray (Bottom Right) -->
+    <div class="systray">
+      <span id="systray-sound" onclick="toggleAudio()" class="cursor-pointer" title="Sound FX Status">🔊</span>
+      <span id="systray-net" onclick="toggleInternetConnection()" class="cursor-pointer text-green-700" title="Network: Online">🌐</span>
+      <span id="systray-clock" class="font-mono font-bold text-gray-900">16:26</span>
+    </div>
+  </div>
+
+</div>
+
+<!-- =========================================================================
+     JAVASCRIPT: 3D HOURGLASS RAYTRACER, AUDIO SYNTH, WINDOW MANAGER
+     ========================================================================= -->
+<script>
+/* ===========================================================================
+   1. PROCEDURAL WEB AUDIO SYNTHESIZER (BIOS BEEP, FLOPPY SEEK, POP, CLICKS)
+   =========================================================================== */
+let audioCtx = null;
+let soundEnabled = true;
+
+function initAudio() {
+  if (!audioCtx) {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (AudioContextClass) {
+      audioCtx = new AudioContextClass();
+    }
+  }
+  if (audioCtx && audioCtx.state === "suspended") {
+    audioCtx.resume();
+  }
+}
+
+function playRetroBeep(freq = 880, dur = 0.12, type = "square") {
+  if (!soundEnabled) return;
+  try {
+    initAudio();
+    if (!audioCtx) return;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+    gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + dur);
+  } catch(e) {}
+}
+
+function playFloppySeekSound() {
+  if (!soundEnabled) return;
+  try {
+    initAudio();
+    if (!audioCtx) return;
+    // Series of mechanical tick bursts
+    for (let i = 0; i < 4; i++) {
+      setTimeout(() => {
+        playRetroBeep(120 + Math.random() * 80, 0.03, "sawtooth");
+      }, i * 60);
+    }
+  } catch(e) {}
+}
+
+function playCrtDischargeSound() {
+  if (!soundEnabled) return;
+  try {
+    initAudio();
+    if (!audioCtx) return;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(240, audioCtx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(40, audioCtx.currentTime + 0.35);
+    gain.gain.setValueAtTime(0.25, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.35);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + 0.35);
+  } catch(e) {}
+}
+
+function toggleAudio() {
+  soundEnabled = !soundEnabled;
+  const btn = document.getElementById("btn-toggle-sound");
+  const tray = document.getElementById("systray-sound");
+  if (btn) btn.textContent = soundEnabled ? "🔊 Sound ON" : "🔇 Sound MUTED";
+  if (tray) tray.textContent = soundEnabled ? "🔊" : "🔇";
+  if (soundEnabled) playRetroBeep(1046, 0.08);
+}
+
+/* ===========================================================================
+   2. 3D RAYTRACED & BAYER-DITHERED HOURGLASS (WITH 180° LOCK/HOLD LOGIC)
+   =========================================================================== */
+const canvas = document.getElementById("hourglass-canvas");
+const ctx = canvas.getContext("2d");
+const BUF_W = 100;
+const BUF_H = 120;
+const offCanvas = document.createElement("canvas");
+offCanvas.width = BUF_W;
+offCanvas.height = BUF_H;
+const offCtx = offCanvas.getContext("2d");
+
+// 4x4 Bayer Matrix for authentic Y2K pixel art dither
+const BAYER_4x4 = [
+  [ 0/16,  8/16,  2/16, 10/16],
+  [12/16,  4/16, 14/16,  6/16],
+  [ 3/16, 11/16,  1/16,  9/16],
+  [15/16,  7/16, 13/16,  5/16]
+];
+
+// Color Palettes for the Hourglass Canvas
+function getThemePalette() {
+  const theme = document.body.getAttribute("data-os-theme") || "win98";
+  if (theme === "ecru-navy") {
+    return {
+      bg: [237, 231, 216],
+      wood: [30, 31, 75],
+      glass: [110, 115, 160],
+      sand: [200, 136, 32]
+    };
+  } else if (theme === "cyber-bliss") {
+    return {
+      bg: [15, 23, 42],
+      wood: [37, 99, 235],
+      glass: [147, 197, 253],
+      sand: [234, 179, 8]
+    };
+  } else {
+    // Win98 Classic
+    return {
+      bg: [0, 0, 0],
+      wood: [192, 192, 192],
+      glass: [0, 168, 204],
+      sand: [234, 179, 8]
+    };
+  }
+}
+
+// Geometry helper for the hourglass bulbs
+function bulbOuterRadius(yAbs) {
+  if (yAbs < 0.1) {
+    const t = yAbs / 0.1;
+    return 0.12 + 0.10 * (t * t);
+  }
+  const t = (yAbs - 0.1) / 0.95;
+  const sphereProfile = Math.sin(Math.min(1, Math.max(0, t)) * Math.PI);
+  return 0.22 + 0.44 * Math.sqrt(sphereProfile);
+}
+
+function renderDitheredHourglass(sec) {
+  const imgData = offCtx.createImageData(BUF_W, BUF_H);
+  const data = imgData.data;
+  const pal = getThemePalette();
+
+  // Clear background
+  for (let i = 0; i < BUF_W * BUF_H; i++) {
+    const idx = i * 4;
+    data[idx] = pal.bg[0];
+    data[idx+1] = pal.bg[1];
+    data[idx+2] = pal.bg[2];
+    data[idx+3] = 255;
+  }
+
+  // TIMING PHASES:
+  // Phase 1 (0.0s - 5.0s): Top bulb empties into bottom bulb
+  // Phase 2 (5.0s - 7.5s): 180° Inversion / Rotation
+  // Phase 3 (7.5s - 10.0s): LOCKED AND HELD STILL AT EXACTLY 180° (Per User Request!)
+  let sandDrain01 = 0;
+  let rotX = 0;
+  let rotY = sec * 0.45; // Gentle turntable yaw
+
+  const lockBadge = document.getElementById("boot-lock-badge");
+  const statusText = document.getElementById("hourglass-status-text");
+
+  if (sec < 5.0) {
+    sandDrain01 = sec / 5.0;
+    rotX = 0;
+    if (lockBadge) lockBadge.classList.add("hidden");
+    if (statusText) statusText.textContent = "GRAVITY DISCHARGE: STAGE 1 (RUNNING)";
+  } else if (sec < 7.5) {
+    const tFlip = (sec - 5.0) / 2.5;
+    const easeFlip = tFlip * tFlip * (3 - 2 * tFlip); // Smooth Hermite interpolation
+    rotX = easeFlip * Math.PI;
+    sandDrain01 = 1.0;
+    if (lockBadge) lockBadge.classList.add("hidden");
+    if (statusText) statusText.textContent = `INVERTING CORE: ${(tFlip*100).toFixed(0)}%`;
+  } else {
+    // CRITICAL FIX: Lock at exact PI (180 degrees) - No wobble, no further rotation
+    rotX = Math.PI;
+    rotY = 0; // Lock turntable yaw as well
+    const holdSec = sec - 7.5;
+    sandDrain01 = Math.min(1.0, holdSec / 2.5); // New sand starts pouring in inverted state
+    if (lockBadge) lockBadge.classList.remove("hidden");
+    if (statusText) statusText.textContent = "LOCKED 180° HOLD: READY FOR BOOT";
+  }
+
+  const cosX = Math.cos(rotX), sinX = Math.sin(rotX);
+  const cosY = Math.cos(rotY), sinY = Math.sin(rotY);
+
+  const scale = 2.4;
+  for (let py = 0; py < BUF_H; py++) {
+    const yW = (1.0 - (py / BUF_H) * 2.0) * (scale * 0.5);
+    for (let px = 0; px < BUF_W; px++) {
+      const xW = ((px / BUF_W) * 2.0 - 1.0) * (scale * 0.5);
+
+      // Inverse transform to local coordinates
+      // 1. Un-yaw Y
+      const x_unYaw = xW * cosY;
+      const z_est = 0;
+      // 2. Un-pitch X
+      const y0 = yW * cosX + z_est * sinX;
+      const x0 = x_unYaw;
+
+      let hit = false;
+      let lum = 0;
+      let kind = "glass";
+
+      // End caps / Brass Plates (y0 >= 1.05 or y0 <= -1.05)
+      if (Math.abs(y0) > 1.05 && Math.abs(y0) < 1.18) {
+        if (Math.abs(x0) < 0.72) {
+          hit = true;
+          kind = "wood";
+          lum = 0.7 + (Math.sin(px * 0.4) * 0.15);
+        }
+      }
+
+      // Pillars on sides
+      if (Math.abs(y0) <= 1.05 && (Math.abs(x0 - 0.65) < 0.06 || Math.abs(x0 + 0.65) < 0.06)) {
+        hit = true;
+        kind = "wood";
+        lum = 0.55 + Math.cos(py * 0.2) * 0.2;
+      }
+
+      // Glass Bulbs & Sand
+      if (!hit && Math.abs(y0) <= 1.05) {
+        const R = bulbOuterRadius(Math.abs(y0));
+        if (Math.abs(x0) <= R) {
+          hit = true;
+          const rim = 1.0 - (Math.abs(x0) / R);
+
+          // World gravity sand logic
+          const isUpperBulb = (y0 * cosX) > 0;
+          let hasSand = false;
+
+          if (isUpperBulb) {
+            // Empties down
+            const fillLevel = 0.05 + (1.0 - sandDrain01) * 0.85;
+            if (Math.abs(y0) < fillLevel) hasSand = true;
+          } else {
+            // Fills up
+            const fillLevel = 0.05 + sandDrain01 * 0.85;
+            if (Math.abs(y0) < fillLevel) hasSand = true;
+          }
+
+          if (hasSand) {
+            kind = "sand";
+            lum = 0.4 + rim * 0.55;
+          } else {
+            kind = "glass";
+            lum = (rim < 0.25 || rim > 0.85) ? 0.85 : 0.2;
+          }
+        }
+      }
+
+      if (hit) {
+        const ditherThreshold = BAYER_4x4[py % 4][px % 4];
+        const isLit = lum > ditherThreshold;
+        const color = pal[kind] || pal.glass;
+        const idx = (py * BUF_W + px) * 4;
+
+        if (isLit) {
+          data[idx] = color[0];
+          data[idx+1] = color[1];
+          data[idx+2] = color[2];
+        } else {
+          data[idx] = Math.floor(color[0] * 0.25);
+          data[idx+1] = Math.floor(color[1] * 0.25);
+          data[idx+2] = Math.floor(color[2] * 0.25);
+        }
+      }
+    }
+  }
+
+  // Draw falling sand trickle line in center if sand is draining
+  if (sec < 5.0 || (sec >= 7.5 && sec < 9.8)) {
+    const midX = Math.floor(BUF_W * 0.5);
+    for (let y = Math.floor(BUF_H * 0.42); y < Math.floor(BUF_H * 0.62); y++) {
+      if ((y + Math.floor(sec * 20)) % 2 === 0) {
+        const idx = (y * BUF_W + midX) * 4;
+        data[idx] = pal.sand[0];
+        data[idx+1] = pal.sand[1];
+        data[idx+2] = pal.sand[2];
+      }
+    }
+  }
+
+  offCtx.putImageData(imgData, 0, 0);
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(offCanvas, 0, 0, canvas.width, canvas.height);
+}
+
+/* ===========================================================================
+   3. BOOT-UP SEQUENCE ENGINE (10 SECONDS TOTAL)
+   =========================================================================== */
+let bootStartTime = null;
+let bootActive = true;
+let bootRafId = null;
+
+const BOOT_LOG_MSGS = [
+  { at: 0.2, text: "Award Modular BIOS v4.51PG, An Energy Star Ally" },
+  { at: 0.8, text: "Memory Test: 640K Base OK, 65536K Extended OK" },
+  { at: 1.6, text: "Detecting Primary Master ... CHRONOS TEMPORAL V-DRIVE 2026MB" },
+  { at: 2.4, text: "Detecting Secondary Master ... CD-ROM ATAPI 52X" },
+  { at: 3.2, text: "Sound Blaster 16 DSP 4.13 Initialized at Port 220 IRQ 5 DMA 1" },
+  { at: 4.0, text: "Floppy Drive A: 1.44M 3.5in Seek OK" },
+  { at: 5.0, text: "Mounting V-Drive FAT32 C:\\CHRONOS\\CORE ... OK" },
+  { at: 6.2, text: "Initializing 3D Gravitational Fluid Dynamic Engine ... OK" },
+  { at: 7.5, text: "CORE INVERSION COMPLETED // ANGLE LOCKED AT 180.0°" },
+  { at: 8.5, text: "Starting Windows 98 / Chronos Modular GUI Environment..." },
+  { at: 9.6, text: "Synchronizing RTC Clock & Islamic KHGT Telemetry..." }
+];
+
+let lastLoggedIdx = -1;
+
+function runBootLoop(timestamp) {
+  if (!bootStartTime) bootStartTime = timestamp;
+  const elapsed = (timestamp - bootStartTime) / 1000;
+  const sec = Math.min(10.0, elapsed);
+  const pct = Math.min(100, Math.floor((sec / 10.0) * 100));
+
+  // Render 3D Hourglass
+  renderDitheredHourglass(sec);
+
+  // Update readouts
+  const timerText = document.getElementById("boot-timer-text");
+  if (timerText) timerText.textContent = `${sec.toFixed(1)}s / 10.0s`;
+
+  const pctText = document.getElementById("boot-pct-text");
+  if (pctText) pctText.textContent = `${pct}%`;
+
+  const postCode = document.getElementById("post-code");
+  if (postCode) {
+    const codes = ["0x12", "0x34", "0x5A", "0x7F", "0xA1", "0xCC", "0xFF"];
+    postCode.textContent = codes[Math.min(codes.length - 1, Math.floor((sec / 10.0) * codes.length))];
+  }
+
+  // Update Segmented Progress Bar
+  const progFill = document.getElementById("boot-progress-fill");
+  if (progFill) {
+    const numSegments = Math.floor((pct / 100) * 28);
+    let html = "";
+    for (let i = 0; i < numSegments; i++) {
+      html += `<div class="win98-progress-segment"></div>`;
+    }
+    progFill.innerHTML = html;
+  }
+
+  // Console Logs Stream
+  for (let i = 0; i < BOOT_LOG_MSGS.length; i++) {
+    if (sec >= BOOT_LOG_MSGS[i].at && i > lastLoggedIdx) {
+      lastLoggedIdx = i;
+      addBootConsoleLine(BOOT_LOG_MSGS[i].text);
+      if (i === 1) playRetroBeep(880, 0.1); // BIOS Beep
+      if (i === 4) playFloppySeekSound();   // Floppy seek chatter
+      if (i === 7) playRetroBeep(1320, 0.12); // Lock confirmation chime
+    }
+  }
+
+  // At 10.0s, trigger CRT screen collapse and enter desktop!
+  if (sec >= 10.0 && bootActive) {
+    triggerCrtTransitionToDesktop();
+    return;
+  }
+
+  if (bootActive) {
+    bootRafId = requestAnimationFrame(runBootLoop);
+  }
+}
+
+function addBootConsoleLine(text) {
+  const container = document.getElementById("boot-log-container");
+  if (!container) return;
+  const line = document.createElement("div");
+  line.className = "text-gray-300 transition-all";
+  line.innerHTML = `&gt; ${text}`;
+  container.appendChild(line);
+  if (container.children.length > 9) {
+    container.removeChild(container.firstChild);
+  }
+}
+
+function skipBootSequence() {
+  if (!bootActive) return;
+  triggerCrtTransitionToDesktop();
+}
+
+function triggerCrtTransitionToDesktop() {
+  bootActive = false;
+  if (bootRafId) cancelAnimationFrame(bootRafId);
+
+  const bootScreen = document.getElementById("boot-screen");
+  const blackout = document.getElementById("crt-blackout");
+  const desktop = document.getElementById("app-desktop");
+
+  playCrtDischargeSound();
+
+  // CRT Screen Collapse
+  if (bootScreen) {
+    bootScreen.classList.add("boot-collapse-anim");
+  }
+
+  // Flash blackout
+  setTimeout(() => {
+    if (blackout) blackout.classList.add("active");
+    if (bootScreen) bootScreen.style.display = "none";
+  }, 450);
+
+  // Turn on Desktop
+  setTimeout(() => {
+    if (blackout) blackout.classList.remove("active");
+    if (desktop) {
+      desktop.classList.remove("opacity-0", "pointer-events-none");
+      desktop.classList.add("desktop-turnon-anim");
+    }
+    playRetroBeep(523.25, 0.1); // Startup chord notes
+    setTimeout(() => playRetroBeep(659.25, 0.1), 80);
+    setTimeout(() => playRetroBeep(783.99, 0.2), 160);
+    initDesktopSystems();
+  }, 620);
+}
+
+function restartBootSequence() {
+  bootActive = true;
+  bootStartTime = null;
+  lastLoggedIdx = -1;
+  const bootScreen = document.getElementById("boot-screen");
+  const desktop = document.getElementById("app-desktop");
+  const container = document.getElementById("boot-log-container");
+
+  if (desktop) {
+    desktop.classList.add("opacity-0", "pointer-events-none");
+    desktop.classList.remove("desktop-turnon-anim");
+  }
+  if (bootScreen) {
+    bootScreen.style.display = "flex";
+    bootScreen.classList.remove("boot-collapse-anim");
+  }
+  if (container) container.innerHTML = "";
+
+  bootRafId = requestAnimationFrame(runBootLoop);
+}
+
+// Keyboard shortcuts for boot skip
+window.addEventListener("keydown", (e) => {
+  if (bootActive && (e.key === "Escape" || e.key === " " || e.key === "Enter")) {
+    skipBootSequence();
+  }
+});
+
+/* ===========================================================================
+   4. DESKTOP WINDOW SYSTEM (DRAGGABLE, MINIMIZE, MAXIMIZE, FOCUS)
+   =========================================================================== */
+let topZ = 100;
+
+function bringToFront(winId) {
+  const win = document.getElementById(winId);
+  if (!win) return;
+  topZ += 1;
+  win.style.zIndex = topZ;
+
+  // Set active titlebar style
+  document.querySelectorAll(".os-window").forEach(w => w.classList.remove("active"));
+  win.classList.add("active");
+
+  // Update Taskbar pressed tab
+  document.querySelectorAll(".taskbar-tab").forEach(t => t.classList.remove("pressed"));
+  const tab = document.getElementById(`tab-${winId}`);
+  if (tab) tab.classList.add("pressed");
+
+  if (win.style.display === "none") {
+    win.style.display = "flex";
+  }
+}
+
+function toggleMinimize(winId) {
+  const win = document.getElementById(winId);
+  const tab = document.getElementById(`tab-${winId}`);
+  if (!win) return;
+  if (win.style.display === "none") {
+    win.style.display = "flex";
+    bringToFront(winId);
+  } else {
+    win.style.display = "none";
+    if (tab) tab.classList.remove("pressed");
+  }
+  playRetroBeep(440, 0.04);
+}
+
+function toggleMaximize(winId) {
+  const win = document.getElementById(winId);
+  if (!win) return;
+  if (win.getAttribute("data-maximized") === "true") {
+    win.style.top = win.getAttribute("data-prev-top") || "60px";
+    win.style.left = win.getAttribute("data-prev-left") || "100px";
+    win.style.width = win.getAttribute("data-prev-width") || "380px";
+    win.style.height = "auto";
+    win.setAttribute("data-maximized", "false");
+  } else {
+    win.setAttribute("data-prev-top", win.style.top);
+    win.setAttribute("data-prev-left", win.style.left);
+    win.setAttribute("data-prev-width", win.style.width);
+    win.style.top = "10px";
+    win.style.left = "10px";
+    win.style.width = "calc(100vw - 20px)";
+    win.style.height = "calc(100vh - 54px)";
+    win.setAttribute("data-maximized", "true");
+  }
+  bringToFront(winId);
+  playRetroBeep(600, 0.05);
+}
+
+function closeWindow(winId) {
+  const win = document.getElementById(winId);
+  const tab = document.getElementById(`tab-${winId}`);
+  if (win) win.style.display = "none";
+  if (tab) tab.classList.remove("pressed");
+  playRetroBeep(330, 0.06);
+}
+
+// Window Dragging Support
+let activeDragWin = null;
+let dragStartX = 0, dragStartY = 0;
+let winStartX = 0, winStartY = 0;
+
+function startDragWindow(e, winId) {
+  bringToFront(winId);
+  const win = document.getElementById(winId);
+  if (!win || win.getAttribute("data-maximized") === "true") return;
+
+  activeDragWin = win;
+  dragStartX = e.clientX;
+  dragStartY = e.clientY;
+  winStartX = parseInt(win.style.left) || win.offsetLeft;
+  winStartY = parseInt(win.style.top) || win.offsetTop;
+
+  window.addEventListener("mousemove", onDragMove);
+  window.addEventListener("mouseup", stopDrag);
+}
+
+function onDragMove(e) {
+  if (!activeDragWin) return;
+  const dx = e.clientX - dragStartX;
+  const dy = e.clientY - dragStartY;
+  activeDragWin.style.left = `${Math.max(0, winStartX + dx)}px`;
+  activeDragWin.style.top = `${Math.max(0, winStartY + dy)}px`;
+}
+
+function stopDrag() {
+  activeDragWin = null;
+  window.removeEventListener("mousemove", onDragMove);
+  window.removeEventListener("mouseup", stopDrag);
+}
+
+function selectDesktopIcon(el) {
+  document.querySelectorAll(".desktop-icon").forEach(icon => icon.classList.remove("selected"));
+  el.classList.add("selected");
+  playRetroBeep(700, 0.03);
+}
+
+function toggleStartMenu() {
+  const menu = document.getElementById("start-menu");
+  const btn = document.getElementById("btn-start");
+  if (!menu) return;
+  const isOpen = menu.classList.contains("open");
+  if (isOpen) {
+    menu.classList.remove("open");
+    if (btn) btn.classList.remove("pressed");
+  } else {
+    menu.classList.add("open");
+    if (btn) btn.classList.add("pressed");
+    playRetroBeep(587.33, 0.05);
+  }
+}
+
+function togglePopupModal() {
+  const win = document.getElementById("win-warning");
+  if (!win) return;
+  if (win.style.display === "none") {
+    win.style.display = "flex";
+    bringToFront("win-warning");
+    playRetroBeep(440, 0.15, "sawtooth");
+  } else {
+    win.style.display = "none";
+  }
+}
+
+// Close Start Menu on desktop click
+window.addEventListener("click", (e) => {
+  const menu = document.getElementById("start-menu");
+  const btn = document.getElementById("btn-start");
+  if (menu && menu.classList.contains("open") && !menu.contains(e.target) && !btn.contains(e.target)) {
+    menu.classList.remove("open");
+    if (btn) btn.classList.remove("pressed");
+  }
+});
+
+/* ===========================================================================
+   5. REAL-TIME CLOCK (DIGITAL & CANVAS ANALOG)
+   =========================================================================== */
+let clockMode = "digital"; // "digital" or "analog"
+
+function toggleClockMode() {
+  setClockMode(clockMode === "digital" ? "analog" : "digital");
+}
+
+function setClockMode(mode) {
+  clockMode = mode;
+  const digView = document.getElementById("clock-view-digital");
+  const anaView = document.getElementById("clock-view-analog");
+  const btnDig = document.getElementById("btn-mode-digital");
+  const btnAna = document.getElementById("btn-mode-analog");
+
+  if (mode === "digital") {
+    if (digView) digView.classList.remove("hidden");
+    if (anaView) anaView.classList.add("hidden");
+    if (btnDig) btnDig.classList.add("pressed");
+    if (btnAna) btnAna.classList.remove("pressed");
+  } else {
+    if (digView) digView.classList.add("hidden");
+    if (anaView) anaView.classList.remove("hidden");
+    if (btnDig) btnDig.classList.remove("pressed");
+    if (btnAna) btnAna.classList.add("pressed");
+  }
+  playRetroBeep(659, 0.04);
+}
+
+function updateClockTicks() {
+  const now = new Date();
+  const h = String(now.getHours()).padStart(2, "0");
+  const m = String(now.getMinutes()).padStart(2, "0");
+  const s = String(now.getSeconds()).padStart(2, "0");
+
+  const digDisplay = document.getElementById("digital-time-display");
+  if (digDisplay) {
+    digDisplay.innerHTML = `${h}:${m}:${s} <span class="text-sm font-normal text-gray-600">WIB</span>`;
+  }
+
+  const sysClock = document.getElementById("systray-clock");
+  if (sysClock) {
+    sysClock.textContent = `${h}:${m}`;
+  }
+
+  if (clockMode === "analog") {
+    drawAnalogClock(now);
+  }
+}
+
+function drawAnalogClock(date) {
+  const aCanvas = document.getElementById("analog-clock-canvas");
+  if (!aCanvas) return;
+  const aCtx = aCanvas.getContext("2d");
+  const w = aCanvas.width;
+  const h = aCanvas.height;
+  const cx = w / 2;
+  const cy = h / 2;
+  const radius = cx - 8;
+
+  aCtx.clearRect(0, 0, w, h);
+
+  // Outer Beveled Bezel
+  aCtx.beginPath();
+  aCtx.arc(cx, cy, radius, 0, Math.PI * 2);
+  aCtx.fillStyle = "#ffffff";
+  aCtx.fill();
+  aCtx.lineWidth = 4;
+  aCtx.strokeStyle = "#808080";
+  aCtx.stroke();
+
+  // Hour Markers
+  for (let i = 0; i < 12; i++) {
+    const angle = (i * Math.PI) / 6;
+    const r1 = radius - 4;
+    const r2 = radius - (i % 3 === 0 ? 12 : 7);
+    aCtx.beginPath();
+    aCtx.moveTo(cx + Math.cos(angle) * r1, cy + Math.sin(angle) * r1);
+    aCtx.lineTo(cx + Math.cos(angle) * r2, cy + Math.sin(angle) * r2);
+    aCtx.lineWidth = (i % 3 === 0 ? 3 : 1.5);
+    aCtx.strokeStyle = "#000000";
+    aCtx.stroke();
+  }
+
+  const hours = date.getHours() % 12;
+  const minutes = date.getMinutes();
+  const seconds = date.getSeconds();
+
+  // Hour Hand
+  const hourAngle = ((hours + minutes / 60) * Math.PI) / 6 - Math.PI / 2;
+  aCtx.beginPath();
+  aCtx.moveTo(cx, cy);
+  aCtx.lineTo(cx + Math.cos(hourAngle) * (radius * 0.5), cy + Math.sin(hourAngle) * (radius * 0.5));
+  aCtx.lineWidth = 4;
+  aCtx.strokeStyle = "#000080";
+  aCtx.stroke();
+
+  // Minute Hand
+  const minuteAngle = ((minutes + seconds / 60) * Math.PI) / 30 - Math.PI / 2;
+  aCtx.beginPath();
+  aCtx.moveTo(cx, cy);
+  aCtx.lineTo(cx + Math.cos(minuteAngle) * (radius * 0.72), cy + Math.sin(minuteAngle) * (radius * 0.72));
+  aCtx.lineWidth = 2.5;
+  aCtx.strokeStyle = "#000000";
+  aCtx.stroke();
+
+  // Second Hand (Red Pixel Hand)
+  const secondAngle = (seconds * Math.PI) / 30 - Math.PI / 2;
+  aCtx.beginPath();
+  aCtx.moveTo(cx - Math.cos(secondAngle) * 10, cy - Math.sin(secondAngle) * 10);
+  aCtx.lineTo(cx + Math.cos(secondAngle) * (radius * 0.82), cy + Math.sin(secondAngle) * (radius * 0.82));
+  aCtx.lineWidth = 1.5;
+  aCtx.strokeStyle = "#ef4444";
+  aCtx.stroke();
+
+  // Center Pin
+  aCtx.beginPath();
+  aCtx.arc(cx, cy, 3, 0, Math.PI * 2);
+  aCtx.fillStyle = "#eab308";
+  aCtx.fill();
+}
+
+/* ===========================================================================
+   6. TASK MANAGER LOGIC
+   =========================================================================== */
+function toggleTask(checkbox) {
+  const span = checkbox.nextElementSibling;
+  if (checkbox.checked) {
+    span.classList.add("line-through", "text-gray-400");
+    span.classList.remove("font-semibold", "text-gray-900");
+    playRetroBeep(880, 0.04);
+  } else {
+    span.classList.remove("line-through", "text-gray-400");
+    span.classList.add("font-semibold", "text-gray-900");
+    playRetroBeep(440, 0.04);
+  }
+  updateTaskProgress();
+}
+
+function updateTaskProgress() {
+  const list = document.getElementById("task-items-list");
+  if (!list) return;
+  const checkboxes = list.querySelectorAll("input[type='checkbox']");
+  const total = checkboxes.length;
+  let done = 0;
+  checkboxes.forEach(cb => { if (cb.checked) done++; });
+
+  const ratio = total > 0 ? done / total : 0;
+  const pct = Math.round(ratio * 100);
+
+  const ratioText = document.getElementById("task-progress-ratio");
+  if (ratioText) ratioText.textContent = `${done} of ${total} Done (${pct}%)`;
+
+  const statusText = document.getElementById("task-count-status");
+  if (statusText) statusText.textContent = `${total} tasks loaded (${done} done)`;
+
+  // Update segments
+  const segContainer = document.getElementById("task-progress-segments");
+  if (segContainer) {
+    const numSegments = Math.round(ratio * 12);
+    let html = "";
+    for (let i = 0; i < numSegments; i++) {
+      html += `<div class="win98-progress-segment"></div>`;
+    }
+    segContainer.innerHTML = html;
+  }
+}
+
+function addNewTask() {
+  const input = document.getElementById("new-task-input");
+  if (!input || !input.value.trim()) return;
+  const text = input.value.trim();
+
+  const list = document.getElementById("task-items-list");
+  if (!list) return;
+
+  const label = document.createElement("label");
+  label.className = "flex items-center justify-between p-1 hover:bg-blue-50 cursor-pointer border-b border-gray-100";
+  label.innerHTML = `
+    <div class="flex items-center gap-2">
+      <input type="checkbox" onchange="toggleTask(this)" class="cursor-pointer">
+      <span class="text-xs font-semibold text-gray-900">${text}</span>
+    </div>
+    <span class="text-[10px] bg-blue-100 text-blue-800 px-1 font-bold border border-blue-300">USER</span>
+  `;
+  list.appendChild(label);
+  input.value = "";
+  playRetroBeep(987, 0.06);
+  updateTaskProgress();
+}
+
+function filterTasks(type) {
+  const list = document.getElementById("task-items-list");
+  if (!list) return;
+  const rows = list.querySelectorAll("label");
+  rows.forEach(r => {
+    const cb = r.querySelector("input[type='checkbox']");
+    if (type === "all") {
+      r.style.display = "flex";
+    } else if (type === "active") {
+      r.style.display = cb.checked ? "none" : "flex";
+    } else if (type === "done") {
+      r.style.display = cb.checked ? "flex" : "none";
+    }
+  });
+  playRetroBeep(600, 0.03);
+}
+
+/* ===========================================================================
+   7. WINAMP TIMER LOGIC (COUNTDOWN, PRESETS, DING)
+   =========================================================================== */
+let timerDurationSec = 25 * 60;
+let timerRemainingSec = 25 * 60;
+let timerRunning = false;
+let timerInterval = null;
+
+function setTimerPreset(name, minutes) {
+  document.querySelectorAll("[id^='btn-pre-']").forEach(b => b.classList.remove("pressed"));
+  const btn = document.getElementById(`btn-pre-${minutes}`);
+  if (btn) btn.classList.add("pressed");
+
+  timerDurationSec = minutes * 60;
+  timerRemainingSec = timerDurationSec;
+  timerRunning = false;
+  if (timerInterval) clearInterval(timerInterval);
+
+  const presetLabel = document.getElementById("timer-preset-name");
+  if (presetLabel) presetLabel.textContent = `${name.toUpperCase()} (${minutes}M)`;
+
+  const stateLabel = document.getElementById("timer-state-label");
+  if (stateLabel) stateLabel.textContent = "STANDBY";
+
+  const toggleBtn = document.getElementById("btn-timer-toggle");
+  if (toggleBtn) toggleBtn.textContent = "▶ START";
+
+  updateTimerDisplay();
+  playRetroBeep(523, 0.05);
+}
+
+function toggleTimer() {
+  timerRunning = !timerRunning;
+  const toggleBtn = document.getElementById("btn-timer-toggle");
+  const stateLabel = document.getElementById("timer-state-label");
+
+  if (timerRunning) {
+    if (toggleBtn) toggleBtn.textContent = "⏸ PAUSE";
+    if (stateLabel) stateLabel.textContent = "PLAYING";
+    timerInterval = setInterval(() => {
+      if (timerRemainingSec > 0) {
+        timerRemainingSec--;
+        updateTimerDisplay();
+      } else {
+        clearInterval(timerInterval);
+        timerRunning = false;
+        if (toggleBtn) toggleBtn.textContent = "▶ START";
+        if (stateLabel) stateLabel.textContent = "COMPLETE";
+        playRetroBeep(1200, 0.3);
+        setTimeout(() => playRetroBeep(1200, 0.4), 350);
+        alert("CHRONOS TIMER COMPLETE! Time to take a break.");
+      }
+    }, 1000);
+    playRetroBeep(784, 0.08);
+  } else {
+    if (toggleBtn) toggleBtn.textContent = "▶ RESUME";
+    if (stateLabel) stateLabel.textContent = "PAUSED";
+    clearInterval(timerInterval);
+    playRetroBeep(440, 0.06);
+  }
+}
+
+function resetTimer() {
+  timerRunning = false;
+  if (timerInterval) clearInterval(timerInterval);
+  timerRemainingSec = timerDurationSec;
+  const toggleBtn = document.getElementById("btn-timer-toggle");
+  const stateLabel = document.getElementById("timer-state-label");
+  if (toggleBtn) toggleBtn.textContent = "▶ START";
+  if (stateLabel) stateLabel.textContent = "STANDBY";
+  updateTimerDisplay();
+  playRetroBeep(350, 0.08);
+}
+
+function updateTimerDisplay() {
+  const m = String(Math.floor(timerRemainingSec / 60)).padStart(2, "0");
+  const s = String(timerRemainingSec % 60).padStart(2, "0");
+  const disp = document.getElementById("timer-countdown");
+  if (disp) disp.textContent = `${m}:${s}`;
+}
+
+function addNewAlarmPrompt() {
+  const time = prompt("Enter Alarm Time (HH:MM):", "15:00");
+  if (time) {
+    alert(`Alarm added for ${time}`);
+    playRetroBeep(880, 0.08);
+  }
+}
+
+/* ===========================================================================
+   8. ISLAMIC PRAYER TELEMETRY (ONLINE/OFFLINE TOGGLE)
+   =========================================================================== */
+let isOnline = true;
+
+function toggleInternetConnection() {
+  isOnline = !isOnline;
+  const led = document.getElementById("net-led");
+  const label = document.getElementById("net-label");
+  const onlinePanel = document.getElementById("prayer-online-panel");
+  const offlinePanel = document.getElementById("prayer-offline-panel");
+  const systrayNet = document.getElementById("systray-net");
+
+  if (isOnline) {
+    if (led) { led.className = "inline-block w-2.5 h-2.5 bg-green-500 rounded-full"; }
+    if (label) { label.textContent = "ONLINE (Jakarta / WIB)"; }
+    if (onlinePanel) onlinePanel.classList.remove("hidden");
+    if (offlinePanel) offlinePanel.classList.add("hidden");
+    if (systrayNet) { systrayNet.className = "cursor-pointer text-green-700"; systrayNet.title = "Network: Online"; }
+    playRetroBeep(880, 0.06);
+  } else {
+    if (led) { led.className = "inline-block w-2.5 h-2.5 bg-red-500 rounded-full animate-ping"; }
+    if (label) { label.textContent = "OFFLINE (No Connection)"; }
+    if (onlinePanel) onlinePanel.classList.add("hidden");
+    if (offlinePanel) offlinePanel.classList.remove("hidden");
+    if (systrayNet) { systrayNet.className = "cursor-pointer text-red-600"; systrayNet.title = "Network: Disconnected"; }
+    playRetroBeep(260, 0.15, "sawtooth");
+  }
+}
+
+/* ===========================================================================
+   9. THEME SWITCHER
+   =========================================================================== */
+const THEMES = ["win98", "ecru-navy", "cyber-bliss"];
+
+function switchTheme(themeKey) {
+  document.body.setAttribute("data-os-theme", themeKey);
+  const selector = document.getElementById("theme-selector");
+  if (selector) selector.value = themeKey;
+  playRetroBeep(750, 0.05);
+}
+
+function switchThemeNext() {
+  const current = document.body.getAttribute("data-os-theme") || "win98";
+  const nextIdx = (THEMES.indexOf(current) + 1) % THEMES.length;
+  switchTheme(THEMES[nextIdx]);
+}
+
+/* ===========================================================================
+   10. INITIALIZATION
+   =========================================================================== */
+function initDesktopSystems() {
+  setInterval(updateClockTicks, 1000);
+  updateClockTicks();
+  updateTaskProgress();
+}
+
+// Start Boot Sequence Loop on Load
+window.addEventListener("DOMContentLoaded", () => {
+  bootRafId = requestAnimationFrame(runBootLoop);
+});
+</script>
+
+</body>
+</html>

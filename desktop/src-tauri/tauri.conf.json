@@ -1,7 +1,7 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "Chronos",
-  "version": "2.2.0",
+  "version": "3.0.0",
   "identifier": "com.corvusclub.chronos",
   "build": {
     "frontendDist": "../dist",
@@ -33,7 +33,7 @@
       "dialog": false,
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDRDRkUxQjY0NzYwMzNFMzcKUldRM1BnTjJaQnYrVEYveFJoanFjUTVHaUVkVTQyaTkyZzU5VEdnYkxrVEFmaUJyQ1pBdlBWLzQK",
       "endpoints": [
-        "https://github.com/Zetron116/Chronos/releases/latest/download/latest.json"
+        "https://github.com/Kendriahmad/Chronos/releases/latest/download/latest.json"
       ],
       "windows": {
         "installMode": "passive"

@@ -31,7 +31,7 @@ if (!existsSync(sigPath)) {
 }
 
 const signature = readFileSync(sigPath, "utf8").trim();
-const base = `https://github.com/Zetron116/Chronos/releases/download/v${version}`;
+const base = `https://github.com/Kendriahmad/Chronos/releases/download/v${version}`;
 
 const manifest = {
   version,

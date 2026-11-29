@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Chronos Dynamic Island</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%;
+    height: 100%;
+    background: transparent;
+    overflow: hidden;
+    font-family: "Chakra Petch", "Bahnschrift", "Segoe UI", system-ui, sans-serif;
+    color: #f0e8dc;
+    user-select: none;
+  }
+  .shell {
+    width: 100%;
+    height: 100%;
+    padding: 4px;
+    display: flex;
+    align-items: stretch;
+  }
+  #island {
+    position: relative;
+    flex: 1;
+    background: rgba(9, 8, 10, 0.96);
+    border: 1px solid rgba(255, 40, 70, 0.62);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    transition: border-radius 180ms ease, padding 160ms ease;
+  }
+  #island.compact {
+    border-radius: 999px;
+    padding: 8px 16px;
+  }
+  #island.expanded {
+    border-radius: 18px;
+    padding: 12px 16px;
+    justify-content: space-between;
+  }
+  .drag-bar { cursor: grab; }
+  .drag-bar:active { cursor: grabbing; }
+
+  .row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  .mono {
+    font-family: "JetBrains Mono", "Consolas", monospace;
+    font-variant-numeric: tabular-nums;
+  }
+  .digits-sm {
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    line-height: 1;
+  }
+  .digits-lg {
+    font-size: 30px;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+    line-height: 1;
+  }
+  .meta {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: #968c91;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .meta-red { color: #ff2846; }
+  .task-line {
+    font-size: 11px;
+    color: #968c91;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-top: 2px;
+  }
+  .bar-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 3px;
+    background: rgba(240, 232, 220, 0.12);
+  }
+  .bar-fill {
+    height: 100%;
+    background: #ff2846;
+    transition: width 320ms linear;
+  }
+  .controls {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  button {
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #f0e8dc;
+    background: transparent;
+    border: 1px solid rgba(240, 232, 220, 0.18);
+    padding: 5px 10px;
+    cursor: pointer;
+    transition: background-color 120ms ease, border-color 120ms ease;
+  }
+  button:hover {
+    border-color: #ff2846;
+    background: rgba(201, 24, 50, 0.2);
+  }
+  button.primary {
+    background: #c91832;
+    border-color: #c91832;
+    padding: 5px 14px;
+    clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+  }
+  button.primary:hover {
+    background: #ff2846;
+    border-color: #ff2846;
+  }
+  button.pos-btn {
+    padding: 3px 7px;
+    font-size: 10px;
+    color: #968c91;
+  }
+  button.pos-btn.active {
+    background: #f0e8dc;
+    color: #09080a;
+    border-color: #f0e8dc;
+  }
+</style>
+</head>
+<body>
+  <div class="shell">
+    <div id="island" class="compact"></div>
+  </div>
+
+  <script>
+    var STATE = {
+      expanded: false,
+      position: "top-center",
+      payload: {
+        digits: "25:00",
+        label: "Focus",
+        preset: "Chronos",
+        task: "",
+        running: false,
+        pct: 0
+      }
+    };
+    var collapseTimer = null;
+
+    function invoke(cmd, args) {
+      try {
+        if (window.__TAURI__ && window.__TAURI__.core) {
+          return window.__TAURI__.core.invoke(cmd, args || {});
+        }
+      } catch (e) {}
+      return Promise.resolve(null);
+    }
+
+    function startNativeDrag(e) {
+      if (e.button !== 0) return;
+      if (e.target.closest("button")) return;
+      if (STATE.position !== "draggable") return;
+      try {
+        if (window.__TAURI__ && window.__TAURI__.window && window.__TAURI__.window.getCurrentWindow) {
+          window.__TAURI__.window.getCurrentWindow().startDragging();
+        }
+      } catch (err) {}
+    }
+
+    function esc(s) {
+      return String(s || "").replace(/[&<>"']/g, function (c) {
+        return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c];
+      });
+    }
+
+    function hourglassSVG(running) {
+      return '<svg width="18" height="20" viewBox="0 0 26 32" aria-hidden="true">' +
+        '<line x1="4" y1="3" x2="22" y2="3" stroke="#f0e8dc" stroke-width="2.2" />' +
+        '<line x1="4" y1="29" x2="22" y2="29" stroke="#f0e8dc" stroke-width="2.2" />' +
+        '<polygon points="7,6 19,6 13,15" fill="#ff2846" />' +
+        '<polygon points="13,18 19,26 7,26" fill="' + (running ? "#f0e8dc" : "#968c91") + '" />' +
+      '</svg>';
+    }
+
+    function render() {
+      var el = document.getElementById("island");
+      var p = STATE.payload || {};
+      var pct = Math.max(0, Math.min(100, Number(p.pct) || 0));
+      el.className = STATE.expanded ? "expanded" : "compact";
+
+      if (!STATE.expanded) {
+        el.innerHTML =
+          '<div class="row ' + (STATE.position === "draggable" ? "drag-bar" : "") + '">' +
+            '<div class="left">' +
+              hourglassSVG(p.running) +
+              '<span class="mono digits-sm">' + esc(p.digits || "00:00") + '</span>' +
+            '</div>' +
+            '<span class="meta ' + (p.running ? "meta-red" : "") + '">' + esc(p.label || "READY") + '</span>' +
+          '</div>' +
+          '<div class="bar-track"><div class="bar-fill" style="width:' + pct + '%"></div></div>';
+      } else {
+        el.innerHTML =
+          '<div class="row ' + (STATE.position === "draggable" ? "drag-bar" : "") + '">' +
+            '<div class="left">' +
+              hourglassSVG(p.running) +
+              '<div style="min-width:0">' +
+                '<div class="meta meta-red">' + esc(p.preset || "CHRONOS") + ' · ' + esc(p.label || "TIMER") + '</div>' +
+                (p.task ? '<div class="task-line">▸ ' + esc(p.task) + '</div>' : '<div class="task-line">' + (p.running ? "Running in background" : "Paused") + '</div>') +
+              '</div>' +
+            '</div>' +
+            '<div class="controls">' +
+              '<button type="button" class="pos-btn ' + (STATE.position === "top-center" ? "active" : "") + '" data-pos="top-center" title="Dock Top Center">TOP</button>' +
+              '<button type="button" class="pos-btn ' + (STATE.position === "bottom-right" ? "active" : "") + '" data-pos="bottom-right" title="Dock Bottom Right">BR</button>' +
+              '<button type="button" class="pos-btn ' + (STATE.position === "draggable" ? "active" : "") + '" data-pos="draggable" title="Free Drag">DRAG</button>' +
+            '</div>' +
+          '</div>' +
+          '<div class="row" style="margin-top:8px;">' +
+            '<span class="mono digits-lg">' + esc(p.digits || "00:00") + '</span>' +
+            '<div class="controls">' +
+              '<button type="button" class="primary" data-act="toggle">' + (p.running ? "PAUSE" : "START") + '</button>' +
+              '<button type="button" data-act="restart" title="Restart">↻</button>' +
+              '<button type="button" data-act="restore" title="Open Chronos">OPEN ↗</button>' +
+            '</div>' +
+          '</div>' +
+          '<div class="bar-track"><div class="bar-fill" style="width:' + pct + '%"></div></div>';
+      }
+    }
+
+    function setExpanded(next) {
+      if (STATE.expanded === next) return;
+      STATE.expanded = next;
+      invoke("resize_island", { expanded: next, position: STATE.position });
+      render();
+    }
+
+    window.__islandRender = function (msg) {
+      if (!msg) return;
+      if (msg.payload) STATE.payload = msg.payload;
+      else if (msg.digits !== undefined) STATE.payload = msg;
+      if (msg.position) STATE.position = msg.position;
+      render();
+    };
+
+    var islandEl = document.getElementById("island");
+    islandEl.addEventListener("mouseenter", function () {
+      if (collapseTimer) { clearTimeout(collapseTimer); collapseTimer = null; }
+      setExpanded(true);
+    });
+    islandEl.addEventListener("mouseleave", function () {
+      if (collapseTimer) clearTimeout(collapseTimer);
+      collapseTimer = setTimeout(function () { setExpanded(false); }, 320);
+    });
+    islandEl.addEventListener("mousedown", startNativeDrag);
+    islandEl.addEventListener("click", function (e) {
+      var posBtn = e.target.closest("[data-pos]");
+      if (posBtn) {
+        STATE.position = posBtn.dataset.pos;
+        invoke("resize_island", { expanded: STATE.expanded, position: STATE.position });
+        invoke("island_action", { action: "pos:" + STATE.position });
+        render();
+        return;
+      }
+      var actBtn = e.target.closest("[data-act]");
+      if (actBtn) {
+        invoke("island_action", { action: actBtn.dataset.act });
+        return;
+      }
+      if (!STATE.expanded) setExpanded(true);
+    });
+
+    function pullInitial() {
+      invoke("island_payload").then(function (data) {
+        if (data) window.__islandRender(data);
+        else render();
+      }).catch(function () { render(); });
+    }
+    pullInitial();
+    document.addEventListener("DOMContentLoaded", pullInitial);
+  </script>
+</body>
+</html>
