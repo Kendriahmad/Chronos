@@ -1,7 +1,7 @@
 export const MS = 86400000;
 export const LS_KEY = "chronos.v1";
 export const LS_BACKUP_KEY = "chronos.v1.pre-v3-backup";
-export const APP_VERSION = "3.0.0";
+export const APP_VERSION = "3.1.0";
 export const SCHEMA_VERSION = 3;
 
 export const H_MONTHS = [
@@ -95,6 +95,22 @@ export const DEFAULT_PRAYER_LOCATION = {
   method: 11 // Kemenag RI (Aladhan Method 11)
 };
 
+export const DEFAULT_NOTIF_COLORS = {
+  alarm: "#ff2846",
+  timer: "#ff6b35",
+  task: "#f0e8dc",
+  prayer: "#f2c94c",
+  date: "#94b8d7"
+};
+
+export const DEFAULT_PRAYER_ALERTS = {
+  Fajr: true,
+  Dhuhr: true,
+  Asr: true,
+  Maghrib: true,
+  Isha: true
+};
+
 export const DEFAULT_STATE = {
   schemaVersion: SCHEMA_VERSION,
   theme: "dark",
@@ -121,7 +137,15 @@ export const DEFAULT_STATE = {
   prayerLocation: { ...DEFAULT_PRAYER_LOCATION },
   prayerCache: null,
   islandPosition: "top-center", // "top-center" | "bottom-right" | "draggable"
+  islandStyle: "notch", // "notch" | "split"
+  islandExpand: "hover", // "hover" | "click"
   islandCoords: null,
+  notifShell: "n1", // "n1" | "n2" | "n3" | "n4"
+  notifPosition: "bottom-right", // "bottom-right" | "top-right" | "top-center"
+  notifDnd: false,
+  notifDwellMs: 1500,
+  notifColors: { ...DEFAULT_NOTIF_COLORS },
+  prayerAlerts: { ...DEFAULT_PRAYER_ALERTS },
   taskDeckColumns: 2,
   taskShelfOpen: true
 };

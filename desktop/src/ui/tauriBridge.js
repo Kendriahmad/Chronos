@@ -6,11 +6,18 @@ export function isTauriDesktop() {
   return !!(typeof window !== "undefined" && (window.__TAURI__ || window.__TAURI_INTERNALS__));
 }
 
-export function notifyDesktopOverlay(title, body) {
+export function notifyDesktopOverlay(payloadOrTitle, legacyBody) {
   const core = getTauriCore();
   if (!core) return;
   try {
-    core.invoke("notify_overlay", { title: String(title || "Chronos"), body: String(body || "") }).catch(() => {});
+    if (payloadOrTitle && typeof payloadOrTitle === "object") {
+      core.invoke("notify_overlay", { payload: payloadOrTitle }).catch(() => {});
+    } else {
+      core.invoke("notify_overlay", {
+        title: String(payloadOrTitle || "Chronos"),
+        body: String(legacyBody || "")
+      }).catch(() => {});
+    }
   } catch {}
 }
 

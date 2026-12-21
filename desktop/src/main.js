@@ -41,6 +41,7 @@ import {
 } from "./timer/timerEngine.js";
 import { createDarkHourBoot } from "./ui/bootDarkHour.js";
 import { attachDeckDragController } from "./ui/deckDrag.js";
+import { getNotifBadgeSVG, NOTIF_CATEGORIES } from "./ui/notifBadges.js";
 import {
   checkDesktopUpdate,
   getAutostartStatus,
@@ -130,6 +131,7 @@ const ui = {
 
   // Timer UI & Runtime
   activeTimerId: store.getState().pinnedTimerId || store.getState().timerGroups[0]?.id || null,
+  islandTimerId: null,
   timerRuntimes: {},
   lateTimerIds: new Set(),
 
@@ -153,6 +155,9 @@ const ui = {
   prayerData: null,
   prayerLoading: false,
 
+  // Settings Category Tab
+  settingsTab: "display",
+
   getTimerRuntime(group) {
     if (!ui.timerRuntimes[group.id]) {
       ui.timerRuntimes[group.id] = createTimerRuntime(group);
@@ -174,12 +179,25 @@ const pendingAlerts = [];
 /* =========================================================================
    TOASTS, NOTIFICATIONS & ALARM RINGING BAR
    ========================================================================= */
-function toast(title, sub = "") {
+function toast(title, sub = "", meta = null) {
   const wrap = document.getElementById("toast-wrap");
   if (!wrap) return;
+  const catKey = meta?.cat || null;
+  const cat = catKey ? NOTIF_CATEGORIES[catKey] : null;
+  const color = cat ? (store.getState().notifColors?.[catKey] || cat.defaultColor) : "var(--crimson-vivid)";
   const el = document.createElement("div");
   el.className = "toast-card clip-tr";
-  el.innerHTML = `<div class="text-xs font-bold uppercase tracking-wider text-[var(--crimson-vivid)]">${esc(title)}</div>${sub ? `<div class="text-xs text-[var(--bone)] mt-0.5">${esc(sub)}</div>` : ""}`;
+  el.style.borderColor = `${color}88`;
+  el.innerHTML = cat
+    ? `<div class="flex items-start gap-2.5">
+         <div class="w-8 h-8 shrink-0 flex items-center justify-center border" style="border-color:${color}66;background:${color}14;">${getNotifBadgeSVG(catKey, color, 22)}</div>
+         <div class="min-w-0 flex-1">
+           <div class="text-[10px] font-mono-num font-bold tracking-[0.16em]" style="color:${color}">${cat.eyebrow}</div>
+           <div class="text-xs font-bold uppercase tracking-wider text-[var(--bone)] mt-0.5 truncate">${esc(title)}</div>
+           ${sub ? `<div class="text-xs text-[var(--ash)] mt-0.5 truncate">${esc(sub)}</div>` : ""}
+         </div>
+       </div>`
+    : `<div class="text-xs font-bold uppercase tracking-wider text-[var(--crimson-vivid)]">${esc(title)}</div>${sub ? `<div class="text-xs text-[var(--bone)] mt-0.5">${esc(sub)}</div>` : ""}`;
   wrap.appendChild(el);
   setTimeout(() => {
     el.style.transition = "opacity 0.35s ease";
@@ -188,21 +206,50 @@ function toast(title, sub = "") {
   }, 6000);
 }
 
-function showAlert(title, body, ring, key, silent = false) {
-  toast(title, body);
-  notifyDesktopOverlay(title, body);
+function buildOverlayPayload(catKey, title, body, extra = {}) {
+  const state = store.getState();
+  const cat = NOTIF_CATEGORIES[catKey] || NOTIF_CATEGORIES.timer;
+  const color = state.notifColors?.[catKey] || cat.defaultColor;
+  const now = new Date();
+  return {
+    cat: cat.key,
+    title: String(title || "Chronos"),
+    body: String(body || ""),
+    color,
+    shell: state.notifShell || "n1",
+    position: state.notifPosition || "bottom-right",
+    dwellMs: state.notifDwellMs || 1500,
+    durationMs: cat.durationMs,
+    persistent: cat.persistent,
+    time: `${pad(now.getHours())}:${pad(now.getMinutes())}`,
+    ...extra
+  };
+}
+
+function showAlert(title, body, ring, key, silent = false, meta = {}) {
+  const state = store.getState();
   if (!silent) {
-    const rName = !ring || ring === "preset" ? store.getState().ringPreset : ring;
+    const rName = !ring || ring === "preset" ? state.ringPreset : ring;
     audioEngine.playRing(rName);
   }
-  if ("Notification" in window && Notification.permission === "granted") {
-    try {
-      new Notification(title, { body, tag: key || title });
-    } catch {}
+  if (state.notifDnd) return;
+
+  const catKey = meta?.cat || (String(key || "").startsWith("alarm") ? "alarm"
+    : String(key || "").startsWith("task") ? "task"
+    : String(key || "").startsWith("prayer") ? "prayer"
+    : String(key || "").startsWith("date") || String(key || "").startsWith("builtin") ? "date"
+    : "timer");
+
+  // Smart Split: in-app toast when Chronos window is focused; 3-stage desktop overlay when in background/tray.
+  const isFocused = typeof document !== "undefined" && document.hasFocus() && document.visibilityState === "visible";
+  if (ui.inTauri && !isFocused) {
+    notifyDesktopOverlay(buildOverlayPayload(catKey, title, body, meta));
+  } else {
+    toast(title, body, { cat: catKey });
   }
 }
 
-function fireOnce(key, title, body, ring, silent = false) {
+function fireOnce(key, title, body, ring, silent = false, meta = {}) {
   const today = dnToISO(dnOfDate(new Date()));
   const state = store.getState();
   if (key) {
@@ -218,17 +265,17 @@ function fireOnce(key, title, body, ring, silent = false) {
     store.setState((prev) => ({ ...prev, fired: nextFired }));
   }
   if (!bootDone) {
-    pendingAlerts.push({ title, body, ring, key, silent });
+    pendingAlerts.push({ title, body, ring, key, silent, meta });
     return;
   }
-  showAlert(title, body, ring, key, silent);
+  showAlert(title, body, ring, key, silent, meta);
 }
 
 function flushPendingAlerts() {
   if (!pendingAlerts.length) return;
   const list = pendingAlerts.splice(0, pendingAlerts.length);
   list.forEach((a, i) => {
-    setTimeout(() => showAlert(a.title, a.body, a.ring, a.key, a.silent), i * 450);
+    setTimeout(() => showAlert(a.title, a.body, a.ring, a.key, a.silent, a.meta), i * 450);
   });
 }
 
@@ -357,7 +404,7 @@ function tickAllTimers() {
         body += " Restored from saved end time.";
         ui.lateTimerIds.delete(g.id);
       }
-      showAlert(`TIMER · ${g.name}`, body, g.ring, `timer:${g.id}:${now}`);
+      showAlert(`TIMER · ${g.name}`, body, g.ring, `timer:${g.id}:${now}`, false, { cat: "timer" });
     }
   }
 
@@ -379,10 +426,10 @@ function checkAllAlerts() {
       if (isoToDn(t.due) === todayDn) {
         if (t.dueTime) {
           if (curHM >= t.dueTime) {
-            fireOnce(`task:${t.id}@${t.dueTime}`, `TASK DUE (${t.dueTime})`, `"${t.title}" · ${dk.name}`, state.ringPreset);
+            fireOnce(`task:${t.id}@${t.dueTime}`, `TASK DUE (${t.dueTime})`, `"${t.title}" · ${dk.name}`, state.ringPreset, false, { cat: "task", taskId: t.id });
           }
         } else {
-          fireOnce(`task:${t.id}`, "TASK DUE TODAY", `"${t.title}" · ${dk.name}`, state.ringPreset);
+          fireOnce(`task:${t.id}`, "TASK DUE TODAY", `"${t.title}" · ${dk.name}`, state.ringPreset, false, { cat: "task", taskId: t.id });
         }
       }
     }
@@ -394,10 +441,10 @@ function checkAllAlerts() {
     if (isoToDn(d.date) === todayDn) {
       if (d.time) {
         if (curHM >= d.time) {
-          fireOnce(`date:${d.id}@${d.time}`, `${d.name} (${d.time})`, `Reminder for today at ${d.time}`, d.ring);
+          fireOnce(`date:${d.id}@${d.time}`, `${d.name} (${d.time})`, `Reminder for today at ${d.time}`, d.ring, false, { cat: "date" });
         }
       } else {
-        fireOnce(`date:${d.id}`, d.name, "Important date today", d.ring);
+        fireOnce(`date:${d.id}`, d.name, "Important date today", d.ring, false, { cat: "date" });
       }
     }
   }
@@ -407,18 +454,27 @@ function checkAllAlerts() {
     const todayIso = dnToISO(todayDn);
     for (const ev of eventsOf(todayDn)) {
       if (ev.type === "holiday") {
-        fireOnce(`builtin:${todayIso}:${ev.name}`, ev.name, "Important date today", state.ringPreset);
+        fireOnce(`builtin:${todayIso}:${ev.name}`, ev.name, "Important date today", state.ringPreset, false, { cat: "date" });
       }
     }
   }
 
-  // Multi-alarms
-  const { toRing, toMiss } = evaluateAlarms(state.alarms, state.fired, now);
-  for (const m of toMiss) {
-    fireOnce(`alarmmiss:${m.alarm.id}`, `MISSED ALARM: ${m.alarm.name}`, `Set for ${m.alarm.time} (>2h ago).`, null, true);
+  // Online-only Prayer / Adzan alerts (per-prayer toggle)
+  if (state.islamicMode && ui.online && ui.prayerData?.timings) {
+    const pLabels = { Fajr: "Subuh", Dhuhr: "Dzuhur", Asr: "Ashar", Maghrib: "Maghrib", Isha: "Isya" };
+    for (const [k, label] of Object.entries(pLabels)) {
+      if (state.prayerAlerts && state.prayerAlerts[k] === false) continue;
+      const raw = String(ui.prayerData.timings[k] || "").slice(0, 5);
+      if (/^\d{2}:\d{2}$/.test(raw) && curHM === raw) {
+        fireOnce(`prayer:${k}`, `WAKTU ${label.toUpperCase()}`, `${raw} · Kemenag Method 11 · Adzan`, state.ringPreset, false, { cat: "prayer" });
+      }
+    }
   }
+
+  // Multi-alarms (overdue >120m alarms are silently skipped, no missed-alarm alerts)
+  const { toRing } = evaluateAlarms(state.alarms, state.fired, now);
   for (const r of toRing) {
-    fireOnce(`alarm:${r.alarm.id}`, `ALARM · ${r.alarm.name}`, `${r.alarm.time} · ${alarmDaysLabel(r.alarm)}`, null, true);
+    fireOnce(`alarm:${r.alarm.id}`, `ALARM · ${r.alarm.name}`, `${r.alarm.time} · ${alarmDaysLabel(r.alarm)}`, null, true, { cat: "alarm", alarmId: r.alarm.id });
     startAlarmRing(r.alarm);
   }
 }
@@ -498,22 +554,18 @@ function updateLiveTickDOM() {
     }
   }
 
-  // 4. Keep Tauri Dynamic Island synced if active (Phase 3 ready)
-  const pinned = state.timerGroups.find((g) => g.id === state.pinnedTimerId) || state.timerGroups[0];
-  if (ui.inTauri && pinned) {
-    const rt = ui.getTimerRuntime(pinned);
-    const step = pinned.steps[rt.step] || pinned.steps[0];
-    const pct = step.secs > 0 ? Math.round(((step.secs - rt.remaining) / step.secs) * 100) : 0;
-    const bound = state.boundTaskId ? findTaskById(state.categories, state.boundTaskId) : null;
+  // 4. Keep Tauri Dynamic Island synced if active
+  const islandGroup =
+    (ui.islandTimerId && state.timerGroups.find((g) => g.id === ui.islandTimerId)) ||
+    getActiveRunningTimer(state)?.group ||
+    state.timerGroups.find((g) => g.id === state.pinnedTimerId) ||
+    state.timerGroups[0];
+  if (ui.inTauri && islandGroup) {
+    const rt = ui.getTimerRuntime(islandGroup);
     invokeIslandCommand("update_island", {
-      payload: {
-        digits: fmtSecs(rt.remaining),
-        label: step.name,
-        preset: pinned.name,
-        task: bound ? bound.task.title : "",
-        running: rt.running,
-        pct
-      }
+      payload: buildIslandPayload(state, islandGroup, rt),
+      style: state.islandStyle || "notch",
+      expandMode: state.islandExpand || "hover"
     });
   }
 }
@@ -730,23 +782,23 @@ document.addEventListener("click", (e) => {
       renderView(false);
       toast("Dynamic Island anchor", `Set to ${el.dataset.pos}.`);
       break;
+    case "set-island-style":
+      store.setState((prev) => ({ ...prev, islandStyle: el.dataset.style }));
+      renderView(false);
+      toast("Dynamic Island style", el.dataset.style === "split" ? "V4 · Split Telemetry" : "V3 · Obsidian Notch");
+      break;
+    case "set-island-expand":
+      store.setState((prev) => ({ ...prev, islandExpand: el.dataset.expand }));
+      renderView(false);
+      toast("Dynamic Island expand", `Set to ${el.dataset.expand}.`);
+      break;
     case "open-island": {
-      const pinned = state.timerGroups.find((g) => g.id === state.pinnedTimerId) || state.timerGroups[0];
-      const rt = pinned ? ui.getTimerRuntime(pinned) : null;
-      const step = pinned ? (pinned.steps[rt.step] || pinned.steps[0]) : null;
-      const bound = state.boundTaskId ? findTaskById(state.categories, state.boundTaskId) : null;
-      invokeIslandCommand("show_island", {
-        position: state.islandPosition,
-        payload: {
-          digits: rt ? fmtSecs(rt.remaining) : "00:00",
-          label: step ? step.name : "Chronos",
-          preset: pinned ? pinned.name : "Timer",
-          task: bound ? bound.task.title : "",
-          running: !!rt?.running,
-          pct: step && step.secs > 0 ? Math.round(((step.secs - rt.remaining) / step.secs) * 100) : 0
-        }
-      }).then((ok) => {
-        if (!ok) toast("Dynamic Island", "Native always-on-top island activates in Phase 3 Tauri shell.");
+      if (!getActiveRunningTimer(state)) {
+        toast("Dynamic Island", "Start a timer first to activate Dynamic Island.");
+        break;
+      }
+      openNativeIsland().then((ok) => {
+        if (!ok) toast("Dynamic Island", "Native always-on-top island is available in the desktop app.");
       });
       break;
     }
@@ -1118,8 +1170,62 @@ document.addEventListener("click", (e) => {
       renderView(false);
       break;
     }
+    // Settings tabbed controls
+    case "set-settings-tab":
+      ui.settingsTab = el.dataset.tab || "display";
+      renderView(false);
+      break;
+    case "set-notif-shell":
+      store.setState((prev) => ({ ...prev, notifShell: el.dataset.shell }));
+      renderView(false);
+      break;
+    case "set-notif-pos":
+      store.setState((prev) => ({ ...prev, notifPosition: el.dataset.pos }));
+      renderView(false);
+      break;
+    case "set-notif-color":
+      store.setState((prev) => ({
+        ...prev,
+        notifColors: { ...(prev.notifColors || {}), [el.dataset.cat]: el.dataset.color }
+      }));
+      renderView(false);
+      break;
+    case "toggle-prayer-alert": {
+      const pKey = el.dataset.prayer;
+      store.setState((prev) => ({
+        ...prev,
+        prayerAlerts: {
+          ...(prev.prayerAlerts || {}),
+          [pKey]: prev.prayerAlerts?.[pKey] === false
+        }
+      }));
+      renderView(false);
+      break;
+    }
+    case "test-notif-cat": {
+      const cKey = el.dataset.cat || "timer";
+      const samples = {
+        alarm: { title: "WAKE UP · TAHADJUD", body: "04:00 · Daily Alarm · Ringing" },
+        timer: { title: "POMODORO · DEEP FOCUS", body: "25m focus session complete." },
+        task: { title: "TASK DUE (16:00)", body: "Sample task reminder · Engineering" },
+        prayer: { title: "WAKTU MAGHRIB", body: "17:58 · Kemenag Method 11 · Adzan" },
+        date: { title: "AYYAMUL BIDH (13 RAJAB)", body: "Recommended Sunnah fasting day" }
+      };
+      const smp = samples[cKey] || samples.timer;
+      if (ui.inTauri) {
+        notifyDesktopOverlay(buildOverlayPayload(cKey, smp.title, smp.body, { persistent: false, durationMs: 4500 }));
+      } else {
+        toast(smp.title, smp.body, { cat: cKey });
+      }
+      break;
+    }
     case "test-alert":
-      showAlert("CHRONOS TEST ALERT", "Audio, toast, and desktop overlay are active.", state.ringPreset);
+      if (ui.inTauri) {
+        notifyDesktopOverlay(buildOverlayPayload("timer", "CHRONOS TEST ALERT", "3-stage R1 -> E1 notification overlay active.", { durationMs: 5000 }));
+      } else {
+        toast("CHRONOS TEST ALERT", "Smart Split toast active.", { cat: "timer" });
+      }
+      audioEngine.playRing(state.ringPreset);
       break;
     case "backup-export": {
       const blob = new Blob([exportBackupJSON(state)], { type: "application/json" });
@@ -1189,6 +1295,10 @@ document.addEventListener("change", (e) => {
       break;
     case "toggle-tick30":
       store.setState((prev) => ({ ...prev, tick30: el.checked }));
+      break;
+    case "toggle-notif-dnd":
+      store.setState((prev) => ({ ...prev, notifDnd: el.checked }));
+      toast(el.checked ? "Quiet Mode ON" : "Quiet Mode OFF", el.checked ? "Visual notification popups suppressed." : "Notifications resumed.");
       break;
     case "set-default-ring":
       store.setState((prev) => ({ ...prev, ringPreset: el.value }));
@@ -1267,6 +1377,11 @@ document.addEventListener("input", (e) => {
     }
   } else if (act === "cal-color-input") {
     ui.calNewColor = el.value;
+  } else if (act === "set-notif-dwell") {
+    const ms = Math.max(600, Math.min(2500, parseInt(el.value, 10) || 1500));
+    const lbl = document.getElementById("set-dwell-num");
+    if (lbl) lbl.textContent = `${(ms / 1000).toFixed(1)}s`;
+    store.setState((prev) => ({ ...prev, notifDwellMs: ms }));
   } else if (act === "set-volume") {
     const lbl = document.getElementById("set-vol-num");
     if (lbl) lbl.textContent = `${el.value}%`;
@@ -1443,49 +1558,133 @@ async function runDesktopUpdateCheck(manual = false) {
   }
 }
 
+function buildIslandPayload(state, group, rt) {
+  const step = group.steps[rt.step] || group.steps[0];
+  const pct = step && step.secs > 0 ? Math.round(((step.secs - rt.remaining) / step.secs) * 100) : 0;
+  const bound = state.boundTaskId ? findTaskById(state.categories, state.boundTaskId) : null;
+  return {
+    digits: fmtSecs(rt.remaining),
+    remaining: rt.remaining,
+    label: step ? step.name : "Chronos",
+    preset: group.name,
+    task: bound ? bound.task.title : "",
+    taskDone: bound ? !!bound.task.done : false,
+    running: !!rt.running,
+    pct,
+    steps: (group.steps || []).map((st) => ({ name: st.name, secs: st.secs })),
+    stepIdx: rt.step || 0
+  };
+}
+
+function getActiveRunningTimer(state = store.getState()) {
+  const groups = state.timerGroups || [];
+  const pinned = groups.find((g) => g.id === state.pinnedTimerId);
+  if (pinned) {
+    const rt = ui.getTimerRuntime(pinned);
+    if (rt?.running) return { group: pinned, rt };
+  }
+  for (const g of groups) {
+    const rt = ui.getTimerRuntime(g);
+    if (rt?.running) return { group: g, rt };
+  }
+  return null;
+}
+
 function openNativeIsland() {
   const state = store.getState();
-  const pinned = state.timerGroups.find((g) => g.id === state.pinnedTimerId) || state.timerGroups[0];
-  const rt = pinned ? ui.getTimerRuntime(pinned) : null;
-  const step = pinned ? (pinned.steps[rt.step] || pinned.steps[0]) : null;
-  const bound = state.boundTaskId ? findTaskById(state.categories, state.boundTaskId) : null;
+  const active = getActiveRunningTimer(state);
+  if (!active) return Promise.resolve(false);
+  const { group, rt } = active;
+  ui.islandTimerId = group.id;
   return invokeIslandCommand("show_island", {
     position: state.islandPosition,
-    payload: {
-      digits: rt ? fmtSecs(rt.remaining) : "00:00",
-      label: step ? step.name : "Chronos",
-      preset: pinned ? pinned.name : "Timer",
-      task: bound ? bound.task.title : "",
-      running: !!rt?.running,
-      pct: step && step.secs > 0 ? Math.round(((step.secs - rt.remaining) / step.secs) * 100) : 0
-    }
+    style: state.islandStyle || "notch",
+    expandMode: state.islandExpand || "hover",
+    payload: buildIslandPayload(state, group, rt)
   });
 }
 
-// Rust Minimize (-) hook -> morphs directly into native Dynamic Island
+// Allow Tauri Overlay window to dispatch quick actions cleanly back to main
+window.__chronosNotifAction = (action, payload) => {
+  if (action === "stop-alarm") {
+    stopAlarmRing();
+  } else if (action === "snooze") {
+    const active = ui.ringingAlarm;
+    stopAlarmRing();
+    if (active) {
+      toast("Snoozed 5 min", active.name, { cat: "alarm" });
+      setTimeout(() => {
+        fireOnce(null, `ALARM · ${active.name}`, "Snoozed reminder", active.ring, true, { cat: "alarm", alarmId: active.id });
+        startAlarmRing(active);
+      }, 5 * 60 * 1000);
+    }
+  } else if (action === "mark-done" && payload?.taskId) {
+    store.setState((prev) => ({ ...prev, categories: toggleTaskDone(prev.categories, payload.taskId) }));
+    renderView(false);
+    toast("Task completed", payload.title || "Marked done.", { cat: "task" });
+  } else if (action === "open-calendar") {
+    ui.activeTab = "calendar";
+    renderView(true);
+  }
+};
+
+// Rust Minimize (-) and Close (X) hooks -> morph into Dynamic Island ONLY when a timer is actively running
 window.__chronosOnMinimize = () => {
+  openNativeIsland();
+};
+window.__chronosOnClose = () => {
   openNativeIsland();
 };
 
 // Allow Tauri Island window to dispatch actions cleanly back to main
 window.__chronosIslandAction = (action) => {
-  if (String(action).startsWith("pos:")) {
-    const pos = String(action).slice(4);
+  const act = String(action || "");
+  if (act.startsWith("pos:")) {
+    const pos = act.slice(4);
     store.setState((prev) => ({ ...prev, islandPosition: pos }));
     if (ui.activeTab === "settings") renderView(false);
     return;
   }
   const state = store.getState();
-  const pinned = state.timerGroups.find((g) => g.id === state.pinnedTimerId) || state.timerGroups[0];
-  if (!pinned) return;
-  if (action === "toggle") {
-    const cur = ui.getTimerRuntime(pinned);
-    ui.timerRuntimes[pinned.id] = cur.running ? pauseTimer(cur, Date.now()) : startTimer(pinned, cur, Date.now());
+  if (act === "toggle-task") {
+    if (!state.boundTaskId) return;
+    store.setState((prev) => ({ ...prev, categories: toggleTaskDone(prev.categories, state.boundTaskId) }));
+    renderView(false);
+    updateLiveTickDOM();
+    return;
+  }
+  const target =
+    (ui.islandTimerId && state.timerGroups.find((g) => g.id === ui.islandTimerId)) ||
+    state.timerGroups.find((g) => g.id === state.pinnedTimerId) ||
+    state.timerGroups[0];
+  if (!target) return;
+  if (act.startsWith("jump-step:")) {
+    const idx = parseInt(act.slice(10), 10);
+    if (!Number.isInteger(idx) || idx < 0 || idx >= target.steps.length) return;
+    const cur = ui.getTimerRuntime(target);
+    const secs = target.steps[idx].secs;
+    const nowMs = Date.now();
+    ui.timerRuntimes[target.id] = {
+      step: idx,
+      remaining: secs,
+      running: !!cur.running,
+      done: false,
+      targetEnd: cur.running ? nowMs + secs * 1000 : null,
+      lastTickSec: null
+    };
     persistTimerRuntimes();
     renderView(false);
     updateLiveTickDOM();
-  } else if (action === "restart") {
-    ui.timerRuntimes[pinned.id] = resetTimer(pinned);
+    return;
+  }
+  if (act === "toggle") {
+    const cur = ui.getTimerRuntime(target);
+    ui.timerRuntimes[target.id] = cur.running ? pauseTimer(cur, Date.now()) : startTimer(target, cur, Date.now());
+    persistTimerRuntimes();
+    renderView(false);
+    updateLiveTickDOM();
+  } else if (act === "restart") {
+    ui.timerRuntimes[target.id] = resetTimer(target);
     audioEngine.stopAllSound();
     persistTimerRuntimes();
     renderView(false);

@@ -14,9 +14,9 @@ export function alarmDaysLabel(alarm) {
 }
 
 /**
- * Pure alarm evaluator matching v2.2.0 semantics:
+ * Pure alarm evaluator:
  * - Fires once per day (`alarm:<id>@YYYY-MM-DD`).
- * - Alarms late by > 120 minutes are reported as missed (`alarmmiss:<id>@YYYY-MM-DD`) instead of ringing late.
+ * - Alarms late by > 120 minutes are silently skipped (no late ring and no missed-alarm notification).
  */
 export function evaluateAlarms(alarms, firedMap = {}, now = new Date()) {
   const todayISO = dnToISO(dnOfDate(now));
@@ -31,10 +31,6 @@ export function evaluateAlarms(alarms, firedMap = {}, now = new Date()) {
     if (late === null || late < 0) continue;
 
     if (late > ALARM_MISSED_WINDOW_MINS) {
-      const missKey = `alarmmiss:${a.id}@${todayISO}`;
-      if (!firedMap[missKey]) {
-        toMiss.push({ alarm: a, firedKey: missKey, lateMins: late });
-      }
       continue;
     }
 

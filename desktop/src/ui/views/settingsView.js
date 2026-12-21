@@ -1,7 +1,25 @@
-import { APP_VERSION } from "../../core/constants.js";
+import { APP_VERSION, DEFAULT_NOTIF_COLORS, DEFAULT_PRAYER_ALERTS } from "../../core/constants.js";
 import { esc } from "../../core/date.js";
+import { getNotifBadgeSVG, NOTIF_CATEGORIES, NOTIF_SWATCHES } from "../notifBadges.js";
+
+const SETTINGS_TABS = [
+  { id: "display", label: "Display" },
+  { id: "island", label: "Dynamic Island" },
+  { id: "notifications", label: "Notifications" },
+  { id: "islamic", label: "Islamic & Audio" },
+  { id: "system", label: "System" }
+];
+
+const PRAYER_NAMES = [
+  { key: "Fajr", label: "Subuh" },
+  { key: "Dhuhr", label: "Dzuhur" },
+  { key: "Asr", label: "Ashar" },
+  { key: "Maghrib", label: "Maghrib" },
+  { key: "Isha", label: "Isya" }
+];
 
 export function renderSettingsView(state, ui) {
+  const tab = SETTINGS_TABS.some((t) => t.id === ui.settingsTab) ? ui.settingsTab : "display";
   const ringOpts = [
     { v: "chime", label: "Chime" },
     { v: "bell", label: "Bell" },
@@ -9,19 +27,16 @@ export function renderSettingsView(state, ui) {
     ...(state.ringtones || []).map((r) => ({ v: `rt:${r.id}`, label: r.name }))
   ];
 
-  return `
-    <div class="tab-enter max-w-3xl mx-auto w-full flex flex-col gap-6 pb-8">
-      <div class="border-b border-[var(--line-red)] pb-4 flex items-end justify-between gap-4">
-        <div>
-          <span class="arc-label">CHRONOS V${APP_VERSION} // PREFERENCES</span>
-          <h2 class="text-3xl font-bold tracking-wider uppercase mt-0.5" style="font-family: var(--font-display);">SETTINGS</h2>
-        </div>
-        <span class="text-xs font-mono-num text-[var(--ash)]">${ui.inTauri ? "DESKTOP SHELL · TAURI V2" : "WEB RUNTIME"}</span>
-      </div>
+  const notifColors = { ...DEFAULT_NOTIF_COLORS, ...(state.notifColors || {}) };
+  const prayerAlerts = { ...DEFAULT_PRAYER_ALERTS, ...(state.prayerAlerts || {}) };
+  const dwellSec = ((Number(state.notifDwellMs) || 1500) / 1000).toFixed(1);
 
-      <!-- 01 · SHELL & DISPLAY -->
+  let panelHtml = "";
+
+  if (tab === "display") {
+    panelHtml = `
       <section class="flex flex-col gap-2.5">
-        <h3 class="text-xs font-mono-num font-bold uppercase tracking-[0.22em] text-[var(--crimson-vivid)]">01 · SHELL &amp; DISPLAY</h3>
+        <h3 class="text-xs font-mono-num font-bold uppercase tracking-[0.22em] text-[var(--crimson-vivid)]">DISPLAY &amp; LAYOUT</h3>
 
         <div class="card-persona p-4 flex flex-wrap items-center justify-between gap-4">
           <div>
@@ -41,11 +56,17 @@ export function renderSettingsView(state, ui) {
           </div>
           <button type="button" data-action="toggle-clock-mode" class="arc-btn active">${state.clockMode.toUpperCase()}</button>
         </div>
+      </section>
+    `;
+  } else if (tab === "island") {
+    panelHtml = `
+      <section class="flex flex-col gap-2.5">
+        <h3 class="text-xs font-mono-num font-bold uppercase tracking-[0.22em] text-[var(--crimson-vivid)]">DYNAMIC ISLAND</h3>
 
         <div class="card-persona p-4 flex flex-wrap items-center justify-between gap-4">
           <div>
-            <div class="font-bold text-sm">Minimized Dynamic Island</div>
-            <div class="text-xs text-[var(--ash)]">Floating capsule dock position when Chronos is minimized</div>
+            <div class="font-bold text-sm">Dock Position</div>
+            <div class="text-xs text-[var(--ash)]">Active when minimized or closed while a timer is running</div>
           </div>
           <div class="flex flex-wrap gap-1.5">
             <button type="button" data-action="set-island-pos" data-pos="top-center" class="arc-btn ${state.islandPosition === "top-center" ? "active" : ""}">TOP CENTER</button>
@@ -53,11 +74,133 @@ export function renderSettingsView(state, ui) {
             <button type="button" data-action="set-island-pos" data-pos="draggable" class="arc-btn ${state.islandPosition === "draggable" ? "active" : ""}">DRAGGABLE</button>
           </div>
         </div>
-      </section>
 
-      <!-- 02 · ISLAMIC & PRAYER TIMES -->
+        <div class="card-persona p-4 flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <div class="font-bold text-sm">Visual Style</div>
+            <div class="text-xs text-[var(--ash)]">Top-bezel Obsidian Notch or dual-wing Split Telemetry</div>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" data-action="set-island-style" data-style="notch" class="arc-btn ${(state.islandStyle || "notch") === "notch" ? "active" : ""}">V3 · OBSIDIAN NOTCH</button>
+            <button type="button" data-action="set-island-style" data-style="split" class="arc-btn ${state.islandStyle === "split" ? "active" : ""}">V4 · SPLIT TELEMETRY</button>
+          </div>
+        </div>
+
+        <div class="card-persona p-4 flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <div class="font-bold text-sm">Expand Trigger</div>
+            <div class="text-xs text-[var(--ash)]">How the capsule switches between compact and expanded controls</div>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" data-action="set-island-expand" data-expand="hover" class="arc-btn ${(state.islandExpand || "hover") === "hover" ? "active" : ""}">HOVER</button>
+            <button type="button" data-action="set-island-expand" data-expand="click" class="arc-btn ${state.islandExpand === "click" ? "active" : ""}">CLICK</button>
+          </div>
+        </div>
+      </section>
+    `;
+  } else if (tab === "notifications") {
+    const shells = [
+      { id: "n1", label: "N1 · CHAMFER" },
+      { id: "n2", label: "N2 · SPLIT" },
+      { id: "n3", label: "N3 · RIBBON" },
+      { id: "n4", label: "N4 · TICKET" }
+    ];
+    panelHtml = `
       <section class="flex flex-col gap-2.5">
-        <h3 class="text-xs font-mono-num font-bold uppercase tracking-[0.22em] text-[var(--crimson-vivid)]">02 · ISLAMIC &amp; PRAYER TIMES</h3>
+        <h3 class="text-xs font-mono-num font-bold uppercase tracking-[0.22em] text-[var(--crimson-vivid)]">NOTIFICATION CHOREOGRAPHY &amp; ROUTING</h3>
+
+        <div class="card-persona-red p-4 flex items-center justify-between gap-4">
+          <div>
+            <div class="font-bold text-sm">Quiet Mode (Do Not Disturb)</div>
+            <div class="text-xs text-[var(--ash)]">Suppresses visual notification popups while keeping schedules intact</div>
+          </div>
+          <label class="arc-switch-wrap">
+            <span class="sr-only">Toggle Quiet Mode</span>
+            <input type="checkbox" switch class="arc-switch" data-action="toggle-notif-dnd" ${state.notifDnd ? "checked" : ""} />
+          </label>
+        </div>
+
+        <div class="card-persona p-4 flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <div class="font-bold text-sm">Card Shell Design</div>
+            <div class="text-xs text-[var(--ash)]">Smart Split: Overlay in tray, Toast when focused · Sequential FIFO queue</div>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            ${shells.map((s) => `
+              <button type="button" data-action="set-notif-shell" data-shell="${s.id}" class="arc-btn ${(state.notifShell || "n1") === s.id ? "active" : ""}">${s.label}</button>
+            `).join("")}
+          </div>
+        </div>
+
+        <div class="card-persona p-4 flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <div class="font-bold text-sm">Desktop Overlay Corner</div>
+            <div class="text-xs text-[var(--ash)]">Anchor position for the 3-stage R1 &rarr; E1 overlay window</div>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" data-action="set-notif-pos" data-pos="bottom-right" class="arc-btn ${(state.notifPosition || "bottom-right") === "bottom-right" ? "active" : ""}">BOTTOM RIGHT</button>
+            <button type="button" data-action="set-notif-pos" data-pos="top-right" class="arc-btn ${state.notifPosition === "top-right" ? "active" : ""}">TOP RIGHT</button>
+            <button type="button" data-action="set-notif-pos" data-pos="top-center" class="arc-btn ${state.notifPosition === "top-center" ? "active" : ""}">TOP CENTER</button>
+          </div>
+        </div>
+
+        <div class="card-persona p-4 flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <div class="font-bold text-sm">Stage 1 Logo Dwell Duration (R1 Raised Emblem)</div>
+            <div class="text-xs text-[var(--ash)]">Floating badge pop-in + idle + SFX before E1 Horizontal Unfold</div>
+          </div>
+          <div class="flex items-center gap-3 w-full sm:w-56">
+            <input type="range" min="600" max="2500" step="100" value="${state.notifDwellMs || 1500}" data-action="set-notif-dwell"
+                   aria-label="Logo dwell duration" class="flex-1" style="accent-color: var(--crimson-vivid);" />
+            <span id="set-dwell-num" class="text-xs font-mono-num font-bold w-10 text-right">${dwellSec}s</span>
+          </div>
+        </div>
+
+        <div class="card-persona p-4 flex flex-col gap-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--line)] pb-2">
+            <div>
+              <div class="font-bold text-sm">Category Color Codes &amp; Locked Badge Kit</div>
+              <div class="text-xs text-[var(--ash)]">AL-1 · TM-1 · TK-2 · PR-2 · DT-1 — customize each category accent live</div>
+            </div>
+            <button type="button" data-action="test-alert" class="arc-btn">TEST ALERT</button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+            ${Object.values(NOTIF_CATEGORIES).map((cat) => {
+              const curColor = notifColors[cat.key] || cat.defaultColor;
+              return `
+                <div class="border border-[var(--line)] bg-[var(--void)] p-3 flex flex-col gap-2">
+                  <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2.5">
+                      <div class="w-10 h-10 shrink-0 flex items-center justify-center border" style="border-color:${curColor}66;background:${curColor}14;">
+                        ${getNotifBadgeSVG(cat.key, curColor, 28)}
+                      </div>
+                      <div>
+                        <div class="text-xs font-bold">${cat.label}</div>
+                        <div class="text-[10px] font-mono-num" style="color:${curColor}">${cat.code} · ${cat.persistent ? "PERSISTENT" : `${cat.durationMs / 1000}S`}</div>
+                      </div>
+                    </div>
+                    <button type="button" data-action="test-notif-cat" data-cat="${cat.key}" class="arc-btn !py-1 !px-2 text-[10px]">TEST</button>
+                  </div>
+                  <div class="flex items-center gap-1.5 pt-1 border-t border-[var(--line)]">
+                    <span class="text-[10px] font-mono-num text-[var(--ash)] mr-1">COLOR</span>
+                    ${NOTIF_SWATCHES[cat.key].map((hex) => `
+                      <button type="button" data-action="set-notif-color" data-cat="${cat.key}" data-color="${hex}"
+                              aria-label="Set ${cat.label} color ${hex}"
+                              class="w-4 h-4 border ${curColor === hex ? "border-white scale-110" : "border-white/25"}"
+                              style="background:${hex};"></button>
+                    `).join("")}
+                  </div>
+                </div>
+              `;
+            }).join("")}
+          </div>
+        </div>
+      </section>
+    `;
+  } else if (tab === "islamic") {
+    panelHtml = `
+      <section class="flex flex-col gap-2.5">
+        <h3 class="text-xs font-mono-num font-bold uppercase tracking-[0.22em] text-[var(--crimson-vivid)]">ISLAMIC &amp; PRAYER TIMES</h3>
 
         <div class="card-persona-red p-4 flex items-center justify-between gap-4">
           <div>
@@ -105,12 +248,20 @@ export function renderSettingsView(state, ui) {
           ` : `
             <div class="text-xs font-mono-num text-[var(--ash)]">Active city: ${esc(state.prayerLocation.city || "Detecting...")}, ${esc(state.prayerLocation.country || "Indonesia")}</div>
           `}
+          <div class="pt-2.5 border-t border-[var(--line)] flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs text-[var(--ash)]">Adzan Notification Filter</span>
+            <div class="flex flex-wrap gap-1.5">
+              ${PRAYER_NAMES.map((p) => {
+                const on = prayerAlerts[p.key] !== false;
+                return `<button type="button" ${!state.islamicMode ? "disabled" : ""} data-action="toggle-prayer-alert" data-prayer="${p.key}" class="arc-btn !py-1 !px-2.5 ${on ? "active" : ""}">${p.label.toUpperCase()}</button>`;
+              }).join("")}
+            </div>
+          </div>
         </div>
       </section>
 
-      <!-- 03 · AUDIO & ALERTS -->
-      <section class="flex flex-col gap-2.5">
-        <h3 class="text-xs font-mono-num font-bold uppercase tracking-[0.22em] text-[var(--crimson-vivid)]">03 · AUDIO &amp; ALERTS</h3>
+      <section class="flex flex-col gap-2.5 mt-2">
+        <h3 class="text-xs font-mono-num font-bold uppercase tracking-[0.22em] text-[var(--crimson-vivid)]">AUDIO &amp; RINGTONES</h3>
 
         <div class="card-persona p-4 flex flex-wrap items-center justify-between gap-4">
           <div>
@@ -175,33 +326,24 @@ export function renderSettingsView(state, ui) {
             <input type="checkbox" switch class="arc-switch" data-action="toggle-tick30" ${state.tick30 ? "checked" : ""} />
           </label>
         </div>
-
-        <div class="card-persona p-4 flex items-center justify-between gap-4">
-          <div>
-            <div class="font-bold text-sm">Test Alert &amp; Desktop Overlay</div>
-            <div class="text-xs text-[var(--ash)]">Fires ringtone, in-app toast, and Tauri always-on-top notification card</div>
-          </div>
-          <button type="button" data-action="test-alert" class="arc-btn">SEND TEST</button>
-        </div>
       </section>
-
-      <!-- 04 · DATA & SYSTEM -->
+    `;
+  } else {
+    panelHtml = `
       <section class="flex flex-col gap-2.5">
-        <h3 class="text-xs font-mono-num font-bold uppercase tracking-[0.22em] text-[var(--crimson-vivid)]">04 · DATA &amp; SYSTEM</h3>
+        <h3 class="text-xs font-mono-num font-bold uppercase tracking-[0.22em] text-[var(--crimson-vivid)]">DATA &amp; SYSTEM</h3>
 
-        <div class="card-persona p-4 flex flex-col gap-2.5">
-          <div class="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <div class="font-bold text-sm">Local Backup (chronos.v1 / v3)</div>
-              <div class="text-xs text-[var(--ash)]">Private offline storage per device; export or import JSON anytime</div>
-            </div>
-            <div class="flex flex-wrap gap-1.5">
-              <button type="button" data-action="backup-export" class="arc-btn">EXPORT JSON</button>
-              <label class="arc-btn">
-                <span>IMPORT JSON</span>
-                <input type="file" accept="application/json,.json" data-action="backup-import" class="hidden" />
-              </label>
-            </div>
+        <div class="card-persona p-4 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div class="font-bold text-sm">Local Backup (chronos.v1 / v3)</div>
+            <div class="text-xs text-[var(--ash)]">Private offline storage per device; export or import JSON anytime</div>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" data-action="backup-export" class="arc-btn">EXPORT JSON</button>
+            <label class="arc-btn">
+              <span>IMPORT JSON</span>
+              <input type="file" accept="application/json,.json" data-action="backup-import" class="hidden" />
+            </label>
           </div>
         </div>
 
@@ -238,6 +380,32 @@ export function renderSettingsView(state, ui) {
           </div>
         </div>
       </section>
+    `;
+  }
+
+  return `
+    <div class="tab-enter max-w-4xl mx-auto w-full flex flex-col gap-5 pb-8">
+      <div class="border-b border-[var(--line-red)] pb-4 flex items-end justify-between gap-4">
+        <div>
+          <span class="arc-label">CHRONOS V${APP_VERSION} // PREFERENCES</span>
+          <h2 class="text-3xl font-bold tracking-wider uppercase mt-0.5" style="font-family: var(--font-display);">SETTINGS</h2>
+        </div>
+        <span class="text-xs font-mono-num text-[var(--ash)]">${ui.inTauri ? "DESKTOP SHELL · TAURI V2" : "WEB RUNTIME"}</span>
+      </div>
+
+      <!-- Category Tabs -->
+      <div role="tablist" aria-label="Settings Categories" class="flex flex-wrap gap-1.5 border-b border-[var(--line)] pb-3">
+        ${SETTINGS_TABS.map((t) => `
+          <button type="button" role="tab" aria-selected="${tab === t.id}" data-action="set-settings-tab" data-tab="${t.id}"
+                  class="arc-btn ${tab === t.id ? "active" : ""}">
+            ${t.label.toUpperCase()}
+          </button>
+        `).join("")}
+      </div>
+
+      <div role="tabpanel" class="flex flex-col gap-4">
+        ${panelHtml}
+      </div>
     </div>
   `;
 }

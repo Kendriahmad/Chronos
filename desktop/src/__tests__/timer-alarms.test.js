@@ -76,7 +76,7 @@ describe("timer/timerEngine (timestamp-accurate sequence & sleep catch-up)", () 
 });
 
 describe("timer/alarmEngine & quotes cadence", () => {
-  it("rings matching alarms, suppresses duplicates, and marks >120m late alarms as missed", () => {
+  it("rings matching alarms, suppresses duplicates, and silently skips >120m late alarms", () => {
     const alarms = [
       { id: "a1", name: "Subuh", time: "04:30", daily: true, days: [], enabled: true },
       { id: "a2", name: "Standup", time: "09:00", daily: false, days: [5], enabled: true }, // Friday
@@ -87,10 +87,10 @@ describe("timer/alarmEngine & quotes cadence", () => {
     const { toRing, toMiss } = evaluateAlarms(alarms, {}, friday0905);
 
     expect(toRing.map((x) => x.alarm.id)).toEqual(["a2"]);
-    expect(toMiss.map((x) => x.alarm.id)).toEqual(["a1"]);
+    expect(toMiss).toEqual([]);
 
     // Firing again with keys recorded produces nothing
-    const fired = { [toRing[0].firedKey]: 1, [toMiss[0].firedKey]: 1 };
+    const fired = { [toRing[0].firedKey]: 1 };
     const second = evaluateAlarms(alarms, fired, friday0905);
     expect(second.toRing).toEqual([]);
     expect(second.toMiss).toEqual([]);

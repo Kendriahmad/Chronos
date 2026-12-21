@@ -1,4 +1,6 @@
 import {
+  DEFAULT_NOTIF_COLORS,
+  DEFAULT_PRAYER_ALERTS,
   DEFAULT_PRAYER_LOCATION,
   DEFAULT_STATE,
   LS_BACKUP_KEY,
@@ -11,6 +13,10 @@ const VALID_PRIORITIES = new Set(["HIGH", "MED", "LOW"]);
 const VALID_LAYOUTS = new Set(["arcana", "eclipse"]);
 const VALID_CLOCKS = new Set(["analog", "digital"]);
 const VALID_ISLAND_POS = new Set(["top-center", "bottom-right", "draggable"]);
+const VALID_ISLAND_STYLES = new Set(["notch", "split"]);
+const VALID_ISLAND_EXPAND = new Set(["hover", "click"]);
+const VALID_NOTIF_SHELLS = new Set(["n1", "n2", "n3", "n4"]);
+const VALID_NOTIF_POS = new Set(["bottom-right", "top-right", "top-center"]);
 
 function normalizeSubtasks(rawSubtasks) {
   if (!Array.isArray(rawSubtasks)) return [];
@@ -166,6 +172,23 @@ export function normalizeState(raw) {
     prayerLocation: prayerLoc,
     prayerCache: s.prayerCache && typeof s.prayerCache === "object" ? { ...s.prayerCache } : null,
     islandPosition: VALID_ISLAND_POS.has(s.islandPosition) ? s.islandPosition : "top-center",
+    islandStyle: VALID_ISLAND_STYLES.has(s.islandStyle) ? s.islandStyle : "notch",
+    islandExpand: VALID_ISLAND_EXPAND.has(s.islandExpand) ? s.islandExpand : "hover",
+    notifShell: VALID_NOTIF_SHELLS.has(s.notifShell) ? s.notifShell : "n1",
+    notifPosition: VALID_NOTIF_POS.has(s.notifPosition) ? s.notifPosition : "bottom-right",
+    notifDnd: !!s.notifDnd,
+    notifDwellMs:
+      typeof s.notifDwellMs === "number" && Number.isFinite(s.notifDwellMs)
+        ? Math.max(600, Math.min(2500, Math.round(s.notifDwellMs)))
+        : 1500,
+    notifColors: {
+      ...DEFAULT_NOTIF_COLORS,
+      ...(s.notifColors && typeof s.notifColors === "object" ? s.notifColors : {})
+    },
+    prayerAlerts: {
+      ...DEFAULT_PRAYER_ALERTS,
+      ...(s.prayerAlerts && typeof s.prayerAlerts === "object" ? s.prayerAlerts : {})
+    },
     islandCoords:
       s.islandCoords &&
       typeof s.islandCoords.x === "number" &&
