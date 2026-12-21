@@ -21,6 +21,22 @@ export function notifyDesktopOverlay(payloadOrTitle, legacyBody) {
   } catch {}
 }
 
+export function updateDesktopOverlay(patch) {
+  const core = getTauriCore();
+  if (!core) return;
+  try {
+    core.invoke("update_overlay_card", { patch }).catch(() => {});
+  } catch {}
+}
+
+export function closeDesktopOverlay() {
+  const core = getTauriCore();
+  if (!core) return;
+  try {
+    core.invoke("close_active_overlay").catch(() => {});
+  } catch {}
+}
+
 export async function getAutostartStatus() {
   const core = getTauriCore();
   if (!core) return null;

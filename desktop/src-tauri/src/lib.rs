@@ -25,8 +25,8 @@ static ISLAND_STYLE: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(No
 static ISLAND_EXPAND: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
 static ISLAND_VISIBLE: AtomicBool = AtomicBool::new(false);
 
-const OVERLAY_W: f64 = 424.0;
-const OVERLAY_H: f64 = 152.0;
+const OVERLAY_W: f64 = 416.0;
+const OVERLAY_H: f64 = 144.0;
 
 const ISLAND_NOTCH_W: f64 = 310.0;
 const ISLAND_SPLIT_W: f64 = 354.0;
@@ -107,29 +107,28 @@ fn ensure_overlay(app: &AppHandle) -> Result<WebviewWindow, String> {
 
 fn place_overlay(win: &WebviewWindow, position: &str) {
     let mon_opt = win
-        .current_monitor()
+        .primary_monitor()
         .ok()
         .flatten()
-        .or_else(|| win.primary_monitor().ok().flatten());
+        .or_else(|| win.current_monitor().ok().flatten());
     if let Some(mon) = mon_opt {
         let scale = mon.scale_factor();
-        let screen = mon.size();
-        let pos = mon.position();
+        let wa = mon.work_area();
         let w = (OVERLAY_W * scale) as i32;
         let h = (OVERLAY_H * scale) as i32;
-        let margin_x = (18.0 * scale) as i32;
+        let margin = (10.0 * scale) as i32;
         let (x, y) = match position {
             "top-right" => (
-                pos.x + (screen.width as i32 - w - margin_x).max(0),
-                pos.y + (16.0 * scale) as i32,
+                wa.position.x + (wa.size.width as i32 - w - margin).max(0),
+                wa.position.y + margin,
             ),
             "top-center" => (
-                pos.x + ((screen.width as i32 - w) / 2).max(0),
-                pos.y + (16.0 * scale) as i32,
+                wa.position.x + ((wa.size.width as i32 - w) / 2).max(0),
+                wa.position.y + margin,
             ),
             _ => (
-                pos.x + (screen.width as i32 - w - margin_x).max(0),
-                pos.y + (screen.height as i32 - h - (64.0 * scale) as i32).max(0),
+                wa.position.x + (wa.size.width as i32 - w - margin).max(0),
+                wa.position.y + (wa.size.height as i32 - h - margin).max(0),
             ),
         };
         let _ = win.set_position(PhysicalPosition::new(x, y));
@@ -375,11 +374,19 @@ fn present_overlay_item(app: &AppHandle, mut item: serde_json::Value) {
         .get("persistent")
         .and_then(|v| v.as_bool())
         .unwrap_or(false);
+    let audio_synced = item
+        .get("audioSynced")
+        .and_then(|v| v.as_bool())
+        .unwrap_or(false);
     let dwell_ms = item.get("dwellMs").and_then(|v| v.as_u64()).unwrap_or(1500);
     let dur_ms = item
         .get("durationMs")
         .and_then(|v| v.as_u64())
         .unwrap_or(8000);
+    let item_id = item
+        .get("id")
+        .and_then(|v| v.as_str())
+        .map(|s| s.to_string());
 
     let js = format!("window.__overlayRender && window.__overlayRender({});", item);
     let show_handle = app.clone();
@@ -390,11 +397,21 @@ fn present_overlay_item(app: &AppHandle, mut item: serde_json::Value) {
             let _ = win.show();
             let _ = win.set_always_on_top(true);
         }
+        if let Some(id_str) = item_id {
+            if let Some(main) = show_handle.get_webview_window("main") {
+                let id_json = serde_json::to_string(&id_str).unwrap_or_else(|_| "\"\"".to_string());
+                let mjs = format!(
+                    "window.__chronosOverlayPresented && window.__chronosOverlayPresented({});",
+                    id_json
+                );
+                let _ = main.eval(&mjs);
+            }
+        }
     });
 
-    // Safety fallback timer only for non-persistent alerts (UI drives exact 3-stage exit)
+    // Safety fallback timer only for non-persistent, non-audio-synced alerts
     let seq = OVERLAY_SEQ.fetch_add(1, Ordering::SeqCst) + 1;
-    if !persistent {
+    if !persistent && !audio_synced {
         let handle = app.clone();
         let fallback_ms = dwell_ms + dur_ms + 3500;
         tauri::async_runtime::spawn(async move {
@@ -404,6 +421,44 @@ fn present_overlay_item(app: &AppHandle, mut item: serde_json::Value) {
             }
         });
     }
+}
+
+/// Update the currently active overlay card in-place (e.g., Alarm RINGING -> SNOOZED or audio duration).
+#[tauri::command]
+fn update_overlay_card(app: AppHandle, patch: serde_json::Value) {
+    if !OVERLAY_ACTIVE.load(Ordering::SeqCst) {
+        return;
+    }
+    if let Ok(mut slot) = OVERLAY_LAST.lock() {
+        if let Some(serde_json::Value::Object(map)) = slot.as_mut() {
+            if let Some(p_obj) = patch.as_object() {
+                for (k, v) in p_obj {
+                    map.insert(k.clone(), v.clone());
+                }
+            }
+        }
+    }
+    let js = format!("window.__overlayUpdate && window.__overlayUpdate({});", patch);
+    let h = app.clone();
+    let _ = app.run_on_main_thread(move || {
+        if let Some(win) = h.get_webview_window("overlay") {
+            let _ = win.eval(&js);
+        }
+    });
+}
+
+/// Trigger Stage 3 fold & pop-out on the currently active overlay from the main window.
+#[tauri::command]
+fn close_active_overlay(app: AppHandle) {
+    if !OVERLAY_ACTIVE.load(Ordering::SeqCst) {
+        return;
+    }
+    let h = app.clone();
+    let _ = app.run_on_main_thread(move || {
+        if let Some(win) = h.get_webview_window("overlay") {
+            let _ = win.eval("window.__overlayClose && window.__overlayClose();");
+        }
+    });
 }
 
 fn advance_overlay_queue(app: &AppHandle) {
@@ -606,6 +661,8 @@ pub fn run() {
             check_update,
             install_update,
             notify_overlay,
+            update_overlay_card,
+            close_active_overlay,
             overlay_done,
             overlay_action,
             dismiss_overlay,

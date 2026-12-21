@@ -44,12 +44,14 @@ import { attachDeckDragController } from "./ui/deckDrag.js";
 import { getNotifBadgeSVG, NOTIF_CATEGORIES } from "./ui/notifBadges.js";
 import {
   checkDesktopUpdate,
+  closeDesktopOverlay,
   getAutostartStatus,
   installDesktopUpdate,
   invokeIslandCommand,
   isTauriDesktop,
   notifyDesktopOverlay,
-  setAutostartEnabled
+  setAutostartEnabled,
+  updateDesktopOverlay
 } from "./ui/tauriBridge.js";
 import { createGuillotineFX, createShatterFX, createTransitionSFX } from "./ui/transitions.js";
 import { renderAlarmsView } from "./ui/views/alarmsView.js";
@@ -145,6 +147,8 @@ const ui = {
   alarmFormError: "",
   ringingAlarm: null,
   ringingInterval: null,
+  alarmAutoSnoozeTimer: null,
+  alarmSnoozeWakeTimer: null,
 
   // Quotes Sanctum
   quoteIdx: Math.floor(Math.random() * QUOTES.length),
@@ -179,9 +183,12 @@ const pendingAlerts = [];
 /* =========================================================================
    TOASTS, NOTIFICATIONS & ALARM RINGING BAR
    ========================================================================= */
+const overlayAudioMap = new Map();
+let activeOverlayAudioId = null;
+
 function toast(title, sub = "", meta = null) {
   const wrap = document.getElementById("toast-wrap");
-  if (!wrap) return;
+  if (!wrap) return null;
   const catKey = meta?.cat || null;
   const cat = catKey ? NOTIF_CATEGORIES[catKey] : null;
   const color = cat ? (store.getState().notifColors?.[catKey] || cat.defaultColor) : "var(--crimson-vivid)";
@@ -199,11 +206,16 @@ function toast(title, sub = "", meta = null) {
        </div>`
     : `<div class="text-xs font-bold uppercase tracking-wider text-[var(--crimson-vivid)]">${esc(title)}</div>${sub ? `<div class="text-xs text-[var(--bone)] mt-0.5">${esc(sub)}</div>` : ""}`;
   wrap.appendChild(el);
-  setTimeout(() => {
+  const removeToast = () => {
+    if (!el.isConnected) return;
     el.style.transition = "opacity 0.35s ease";
     el.style.opacity = "0";
     setTimeout(() => el.remove(), 380);
-  }, 6000);
+  };
+  if (!meta?.manualDismiss) {
+    setTimeout(removeToast, Math.max(3500, Number(meta?.durationMs) || 6000));
+  }
+  return { el, remove: removeToast };
 }
 
 function buildOverlayPayload(catKey, title, body, extra = {}) {
@@ -212,6 +224,7 @@ function buildOverlayPayload(catKey, title, body, extra = {}) {
   const color = state.notifColors?.[catKey] || cat.defaultColor;
   const now = new Date();
   return {
+    id: uid(),
     cat: cat.key,
     title: String(title || "Chronos"),
     body: String(body || ""),
@@ -221,31 +234,81 @@ function buildOverlayPayload(catKey, title, body, extra = {}) {
     dwellMs: state.notifDwellMs || 1500,
     durationMs: cat.durationMs,
     persistent: cat.persistent,
+    audioSynced: !cat.persistent,
     time: `${pad(now.getHours())}:${pad(now.getMinutes())}`,
     ...extra
   };
 }
 
+function playNotificationAudioSynced(ringName, dwellMs, { onDuration, onDone }) {
+  const startedAt = Date.now();
+  const minVisibleMs = dwellMs + 3200;
+  let endTimer = null;
+  let finished = false;
+
+  const finishWhenReady = () => {
+    if (finished) return;
+    finished = true;
+    const elapsed = Date.now() - startedAt;
+    const waitMore = Math.max(0, minVisibleMs - elapsed);
+    if (waitMore <= 50) {
+      onDone?.();
+    } else {
+      endTimer = setTimeout(() => onDone?.(), waitMore);
+    }
+  };
+
+  audioEngine.playRing(ringName, {
+    onDuration: (audioMs) => {
+      const cardDurMs = Math.max(3200, audioMs - dwellMs);
+      onDuration?.(cardDurMs);
+    },
+    onEnded: finishWhenReady
+  });
+
+  return () => {
+    finished = true;
+    if (endTimer) clearTimeout(endTimer);
+  };
+}
+
 function showAlert(title, body, ring, key, silent = false, meta = {}) {
   const state = store.getState();
-  if (!silent) {
-    const rName = !ring || ring === "preset" ? state.ringPreset : ring;
-    audioEngine.playRing(rName);
-  }
-  if (state.notifDnd) return;
-
   const catKey = meta?.cat || (String(key || "").startsWith("alarm") ? "alarm"
     : String(key || "").startsWith("task") ? "task"
     : String(key || "").startsWith("prayer") ? "prayer"
     : String(key || "").startsWith("date") || String(key || "").startsWith("builtin") ? "date"
     : "timer");
+  const rName = !ring || ring === "preset" ? state.ringPreset : ring;
 
-  // Smart Split: in-app toast when Chronos window is focused; 3-stage desktop overlay when in background/tray.
+  // Quiet Mode suppresses visual popups (non-alarm audio plays only if not silent)
+  if (state.notifDnd && catKey !== "alarm") {
+    if (!silent) audioEngine.playRing(rName);
+    return;
+  }
+
+  // Smart Split: in-app toast when focused (except alarm overlay or explicit forceOverlay)
   const isFocused = typeof document !== "undefined" && document.hasFocus() && document.visibilityState === "visible";
-  if (ui.inTauri && !isFocused) {
-    notifyDesktopOverlay(buildOverlayPayload(catKey, title, body, meta));
+  const useOverlay = ui.inTauri && (!isFocused || meta?.forceOverlay || catKey === "alarm");
+
+  if (useOverlay) {
+    const payload = buildOverlayPayload(catKey, title, body, {
+      ...meta,
+      audioSynced: catKey !== "alarm" && !silent
+    });
+    if (catKey !== "alarm" && !silent) {
+      overlayAudioMap.set(payload.id, { ring: rName, dwellMs: payload.dwellMs });
+    }
+    notifyDesktopOverlay(payload);
   } else {
-    toast(title, body, { cat: catKey });
+    if (catKey !== "alarm" && !silent) {
+      const tHandle = toast(title, body, { cat: catKey, manualDismiss: true });
+      playNotificationAudioSynced(rName, 0, {
+        onDone: () => tHandle?.remove()
+      });
+    } else {
+      toast(title, body, { cat: catKey });
+    }
   }
 }
 
@@ -288,33 +351,85 @@ function renderAlarmRingBar() {
   }
   bar.classList.remove("hidden");
   document.getElementById("alarm-ring-title").textContent = ui.ringingAlarm.name;
-  document.getElementById("alarm-ring-sub").textContent = `RINGING · ${ui.ringingAlarm.time} · AUTO-SILENCES IN 5 MIN`;
+  if (ui.ringingAlarm.state === "snoozed") {
+    const d = new Date(ui.ringingAlarm.resumeAt);
+    const hm = `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    document.getElementById("alarm-ring-sub").textContent = `SNOOZED · NEXT RING AT ${hm} · PRESS STOP TO DISMISS`;
+  } else {
+    document.getElementById("alarm-ring-sub").textContent = `RINGING · ${ui.ringingAlarm.time} · AUTO-SNOOZE AFTER 1 MIN`;
+  }
 }
 
-function startAlarmRing(alarm) {
-  const ring = !alarm.ring || alarm.ring === "preset" ? store.getState().ringPreset : alarm.ring;
-  ui.ringingAlarm = { id: alarm.id, name: alarm.name, time: alarm.time, ring, until: Date.now() + 300000 };
+function clearAlarmTimers() {
+  if (ui.ringingInterval) { clearInterval(ui.ringingInterval); ui.ringingInterval = null; }
+  if (ui.alarmAutoSnoozeTimer) { clearTimeout(ui.alarmAutoSnoozeTimer); ui.alarmAutoSnoozeTimer = null; }
+  if (ui.alarmSnoozeWakeTimer) { clearTimeout(ui.alarmSnoozeWakeTimer); ui.alarmSnoozeWakeTimer = null; }
+}
+
+function enterAlarmSnooze(mins = 5, auto = false) {
+  if (!ui.ringingAlarm) return;
+  clearAlarmTimers();
+  audioEngine.stopAllSound();
+  const resumeAt = Date.now() + mins * 60 * 1000;
+  const d = new Date(resumeAt);
+  const nextHM = `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  ui.ringingAlarm = { ...ui.ringingAlarm, state: "snoozed", resumeAt };
   renderAlarmRingBar();
-  audioEngine.playRing(ring);
-  if (ui.ringingInterval) clearInterval(ui.ringingInterval);
-  ui.ringingInterval = setInterval(() => {
-    if (!ui.ringingAlarm || Date.now() > ui.ringingAlarm.until) {
-      stopAlarmRing();
-      return;
+
+  const snoozeBody = `${auto ? "Auto-snoozed after 1m" : `Snoozed ${mins}m`} · Next ring at ${nextHM}`;
+  if (ui.inTauri) {
+    updateDesktopOverlay({ alarmState: "snoozed", body: snoozeBody });
+  }
+  ui.alarmSnoozeWakeTimer = setTimeout(() => {
+    if (ui.ringingAlarm && ui.ringingAlarm.state === "snoozed") {
+      startAlarmRing(ui.ringingAlarm, { alreadyOpen: true });
     }
-    audioEngine.playRing(ui.ringingAlarm.ring);
-  }, 4500);
+  }, mins * 60 * 1000);
+}
+
+function startAlarmRing(alarm, { alreadyOpen = false } = {}) {
+  clearAlarmTimers();
+  const ring = !alarm.ring || alarm.ring === "preset" ? store.getState().ringPreset : alarm.ring;
+  ui.ringingAlarm = {
+    id: alarm.id,
+    name: alarm.name,
+    time: alarm.time,
+    ring,
+    state: "ringing",
+    until: Date.now() + 60_000
+  };
+  renderAlarmRingBar();
+
+  const playLoop = () => {
+    if (!ui.ringingAlarm || ui.ringingAlarm.state !== "ringing") return;
+    audioEngine.playRing(ui.ringingAlarm.ring, {
+      onEnded: () => {
+        if (!ui.ringingAlarm || ui.ringingAlarm.state !== "ringing") return;
+        ui.ringingInterval = setTimeout(playLoop, 1200);
+      }
+    });
+  };
+  playLoop();
+
+  if (alreadyOpen && ui.inTauri) {
+    updateDesktopOverlay({ alarmState: "ringing", body: `${alarm.time} · Ringing · Press Stop to dismiss` });
+  }
+
+  // After 1 minute (60s) active without pressing STOP, automatically enter 5m Snooze mode
+  ui.alarmAutoSnoozeTimer = setTimeout(() => {
+    if (ui.ringingAlarm && ui.ringingAlarm.state === "ringing") {
+      enterAlarmSnooze(5, true);
+    }
+  }, 60_000);
 }
 
 function stopAlarmRing() {
   const had = !!ui.ringingAlarm;
+  clearAlarmTimers();
   ui.ringingAlarm = null;
-  if (ui.ringingInterval) {
-    clearInterval(ui.ringingInterval);
-    ui.ringingInterval = null;
-  }
   audioEngine.stopAllSound();
   renderAlarmRingBar();
+  if (ui.inTauri) closeDesktopOverlay();
   if (had) toast("Alarm stopped", "Silenced until next scheduled trigger.");
 }
 
@@ -1204,28 +1319,31 @@ document.addEventListener("click", (e) => {
     }
     case "test-notif-cat": {
       const cKey = el.dataset.cat || "timer";
+      const now = new Date();
+      const curHM = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
+      if (cKey === "alarm") {
+        const testAlarm = { id: "test-alarm", name: "TEST ALARM · TAHADJUD", time: curHM, ring: state.ringPreset };
+        showAlert(`ALARM · ${testAlarm.name}`, `${curHM} · Ringing · Auto-snooze in 1m`, null, null, true, {
+          cat: "alarm",
+          alarmId: testAlarm.id,
+          alarmState: "ringing",
+          forceOverlay: true
+        });
+        startAlarmRing(testAlarm);
+        break;
+      }
       const samples = {
-        alarm: { title: "WAKE UP · TAHADJUD", body: "04:00 · Daily Alarm · Ringing" },
         timer: { title: "POMODORO · DEEP FOCUS", body: "25m focus session complete." },
-        task: { title: "TASK DUE (16:00)", body: "Sample task reminder · Engineering" },
+        task: { title: `TASK DUE (${curHM})`, body: "Sample task reminder · Engineering" },
         prayer: { title: "WAKTU MAGHRIB", body: "17:58 · Kemenag Method 11 · Adzan" },
         date: { title: "AYYAMUL BIDH (13 RAJAB)", body: "Recommended Sunnah fasting day" }
       };
       const smp = samples[cKey] || samples.timer;
-      if (ui.inTauri) {
-        notifyDesktopOverlay(buildOverlayPayload(cKey, smp.title, smp.body, { persistent: false, durationMs: 4500 }));
-      } else {
-        toast(smp.title, smp.body, { cat: cKey });
-      }
+      showAlert(smp.title, smp.body, state.ringPreset, null, false, { cat: cKey, forceOverlay: true });
       break;
     }
     case "test-alert":
-      if (ui.inTauri) {
-        notifyDesktopOverlay(buildOverlayPayload("timer", "CHRONOS TEST ALERT", "3-stage R1 -> E1 notification overlay active.", { durationMs: 5000 }));
-      } else {
-        toast("CHRONOS TEST ALERT", "Smart Split toast active.", { cat: "timer" });
-      }
-      audioEngine.playRing(state.ringPreset);
+      showAlert("CHRONOS TEST ALERT", "Audio-synced 3-stage notification overlay active.", state.ringPreset, null, false, { cat: "timer", forceOverlay: true });
       break;
     case "backup-export": {
       const blob = new Blob([exportBackupJSON(state)], { type: "application/json" });
@@ -1604,27 +1722,60 @@ function openNativeIsland() {
   });
 }
 
+let cancelActiveOverlayAudio = null;
+
+// Rust triggers this right when an overlay card actually starts showing (FIFO queue sync!)
+window.__chronosOverlayPresented = (id) => {
+  const entry = overlayAudioMap.get(id);
+  if (!entry) return;
+  overlayAudioMap.delete(id);
+  activeOverlayAudioId = id;
+  if (cancelActiveOverlayAudio) {
+    cancelActiveOverlayAudio();
+    cancelActiveOverlayAudio = null;
+  }
+  cancelActiveOverlayAudio = playNotificationAudioSynced(entry.ring, entry.dwellMs, {
+    onDuration: (cardDurMs) => {
+      if (activeOverlayAudioId === id) {
+        updateDesktopOverlay({ durationMs: cardDurMs });
+      }
+    },
+    onDone: () => {
+      if (activeOverlayAudioId === id) {
+        activeOverlayAudioId = null;
+        closeDesktopOverlay();
+      }
+    }
+  });
+};
+
 // Allow Tauri Overlay window to dispatch quick actions cleanly back to main
 window.__chronosNotifAction = (action, payload) => {
   if (action === "stop-alarm") {
     stopAlarmRing();
   } else if (action === "snooze") {
-    const active = ui.ringingAlarm;
-    stopAlarmRing();
-    if (active) {
-      toast("Snoozed 5 min", active.name, { cat: "alarm" });
-      setTimeout(() => {
-        fireOnce(null, `ALARM · ${active.name}`, "Snoozed reminder", active.ring, true, { cat: "alarm", alarmId: active.id });
-        startAlarmRing(active);
-      }, 5 * 60 * 1000);
-    }
+    enterAlarmSnooze(5, false);
+  } else if (action === "dismiss") {
+    if (cancelActiveOverlayAudio) { cancelActiveOverlayAudio(); cancelActiveOverlayAudio = null; }
+    activeOverlayAudioId = null;
+    if (!ui.ringingAlarm) audioEngine.stopAllSound();
   } else if (action === "mark-done" && payload?.taskId) {
+    if (cancelActiveOverlayAudio) { cancelActiveOverlayAudio(); cancelActiveOverlayAudio = null; }
+    activeOverlayAudioId = null;
+    if (!ui.ringingAlarm) audioEngine.stopAllSound();
     store.setState((prev) => ({ ...prev, categories: toggleTaskDone(prev.categories, payload.taskId) }));
     renderView(false);
     toast("Task completed", payload.title || "Marked done.", { cat: "task" });
   } else if (action === "open-calendar") {
+    if (cancelActiveOverlayAudio) { cancelActiveOverlayAudio(); cancelActiveOverlayAudio = null; }
+    activeOverlayAudioId = null;
+    if (!ui.ringingAlarm) audioEngine.stopAllSound();
     ui.activeTab = "calendar";
     renderView(true);
+  } else if (action === "open-app") {
+    if (cancelActiveOverlayAudio) { cancelActiveOverlayAudio(); cancelActiveOverlayAudio = null; }
+    activeOverlayAudioId = null;
+    if (!ui.ringingAlarm) audioEngine.stopAllSound();
   }
 };
 

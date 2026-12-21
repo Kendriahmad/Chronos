@@ -1,12 +1,20 @@
-# local session notes, not part of the app
+# local session notes, internal planning, and throwaway prototypes
 *.backup.html
 chronos-handoff*.md
-
-# agent configuration & internal notes
 AGENT.md
 AGENTS.md
+MAP.md
 docs/agents/
-prototype-v3.html
+issues/
+prototype/
+prototype-*.html
+
+# legacy v2.x single-file / batch launcher artifacts
+Chronos.html
+Chronos-Server.bat
+run-chronos.ps1
+hourglass.ico
+hourglass.png
 
 # desktop wrapper (Tauri) build artifacts
 desktop/node_modules/

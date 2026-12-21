@@ -1,7 +1,7 @@
 export const MS = 86400000;
 export const LS_KEY = "chronos.v1";
 export const LS_BACKUP_KEY = "chronos.v1.pre-v3-backup";
-export const APP_VERSION = "3.1.0";
+export const APP_VERSION = "3.2.0";
 export const SCHEMA_VERSION = 3;
 
 export const H_MONTHS = [

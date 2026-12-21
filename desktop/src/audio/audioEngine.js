@@ -48,6 +48,7 @@ export function createAudioEngine({
   let tickToggle = 0;
   let curAudio = null;
   let curNodes = [];
+  let presetEndTimer = null;
   let rtDb = null;
   const rtUrls = {};
 
@@ -77,9 +78,14 @@ export function createAudioEngine({
   }
 
   function stopAllSound() {
+    if (presetEndTimer) {
+      clearTimeout(presetEndTimer);
+      presetEndTimer = null;
+    }
     try {
       if (curAudio) {
         curAudio.onended = null;
+        curAudio.onloadedmetadata = null;
         curAudio.pause();
         curAudio.currentTime = 0;
       }
@@ -100,11 +106,23 @@ export function createAudioEngine({
     return !!curAudio || curNodes.length > 0;
   }
 
-  function playPreset(name = "chime") {
+  function playPreset(name = "chime", opts = {}) {
     stopAllSound();
-    const c = ensureContext();
-    if (!c) return false;
     const notes = BUILTIN_PRESETS[name] || BUILTIN_PRESETS.chime;
+    const maxDelay = notes.reduce((m, [, d]) => Math.max(m, d), 0);
+    const durMs = Math.round((maxDelay + 0.55) * 1000);
+    opts?.onDuration?.(durMs);
+
+    const c = ensureContext();
+    if (!c) {
+      if (opts?.onEnded) {
+        presetEndTimer = setTimeout(() => {
+          presetEndTimer = null;
+          opts.onEnded();
+        }, durMs);
+      }
+      return false;
+    }
     const t0 = c.currentTime;
     const vol = Math.max(0, Math.min(1, Number(getVolume()) / 100));
     notes.forEach(([freq, delay]) => {
@@ -121,6 +139,12 @@ export function createAudioEngine({
       osc.stop(t0 + delay + 0.55);
       trackNode(osc);
     });
+    if (opts?.onEnded) {
+      presetEndTimer = setTimeout(() => {
+        presetEndTimer = null;
+        opts.onEnded();
+      }, durMs);
+    }
     return true;
   }
 
@@ -255,7 +279,7 @@ export function createAudioEngine({
     );
   }
 
-  function playAudioUrl(url, onFail) {
+  function playAudioUrl(url, onFail, opts = {}) {
     stopAllSound();
     if (!AudioCtor) {
       onFail?.();
@@ -264,8 +288,14 @@ export function createAudioEngine({
     const el = new AudioCtor(url);
     el.volume = Math.max(0, Math.min(1, Number(getVolume()) / 100));
     curAudio = el;
+    el.onloadedmetadata = () => {
+      if (Number.isFinite(el.duration) && el.duration > 0) {
+        opts?.onDuration?.(Math.round(el.duration * 1000));
+      }
+    };
     el.onended = () => {
       if (curAudio === el) curAudio = null;
+      opts?.onEnded?.();
     };
     const p = el.play?.();
     if (p && typeof p.catch === "function") {
@@ -277,29 +307,29 @@ export function createAudioEngine({
     return el;
   }
 
-  function playRing(name) {
+  function playRing(name, opts = {}) {
     if (String(name).startsWith("rt:")) {
       const id = String(name).slice(3);
       rtGet(id)
         .then((blob) => {
           if (!blob) {
-            playPreset("bell");
+            playPreset("bell", opts);
             return;
           }
           if (!rtUrls[id]) rtUrls[id] = URL.createObjectURL(blob);
-          playAudioUrl(rtUrls[id], () => playPreset("bell"));
+          playAudioUrl(rtUrls[id], () => playPreset("bell", opts), opts);
         })
-        .catch(() => playPreset("bell"));
+        .catch(() => playPreset("bell", opts));
       return;
     }
     if (name === "custom") {
       const legacyUrl = getCustomAudio();
       if (legacyUrl) {
-        playAudioUrl(legacyUrl, () => playPreset("bell"));
+        playAudioUrl(legacyUrl, () => playPreset("bell", opts), opts);
         return;
       }
     }
-    playPreset(BUILTIN_PRESETS[name] ? name : "bell");
+    playPreset(BUILTIN_PRESETS[name] ? name : "bell", opts);
   }
 
   function unlock() {

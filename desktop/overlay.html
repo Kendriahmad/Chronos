@@ -17,40 +17,52 @@
   #mount {
     width: 100%;
     height: 100%;
-    padding: 8px 10px;
+    padding: 4px 6px;
     display: flex;
-    align-items: center;
+    align-items: flex-end;
     justify-content: flex-end;
   }
-  #mount.align-center { justify-content: center; }
+  #mount.pos-top-right {
+    align-items: flex-start;
+    justify-content: flex-end;
+  }
+  #mount.pos-top-center {
+    align-items: flex-start;
+    justify-content: center;
+  }
 
-  /* Locked R1: Crisp 3D Rim + Dark Contour + Floating Shadow + Category Halo */
+  /* Locked R1: Crisp 3D Rim + Dark Contour + Grounded Shadow (Stage 1 Solo Emblem) */
   .r1-raise svg {
     filter:
       drop-shadow(0 -1px 0 rgba(255, 255, 255, 0.42))
+      drop-shadow(0 2px 0 rgba(9, 8, 10, 0.94))
+      drop-shadow(0 7px 12px rgba(0, 0, 0, 0.68))
+      drop-shadow(0 0 10px var(--cat-glow));
+  }
+  .r1-in-card svg {
+    filter:
       drop-shadow(0 2px 0 rgba(9, 8, 10, 0.92))
-      drop-shadow(0 8px 14px rgba(0, 0, 0, 0.66))
-      drop-shadow(0 0 12px var(--cat-glow));
+      drop-shadow(0 4px 8px rgba(0, 0, 0, 0.52));
   }
   .shadow-oval {
-    width: 38px;
-    height: 6px;
+    width: 36px;
+    height: 5px;
     border-radius: 999px;
-    margin-top: 5px;
-    background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.62) 0%, transparent 72%);
+    margin-top: 4px;
+    background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.56) 0%, transparent 72%);
   }
 
   /* Stage 1: Standalone Emblem Pop-In / Idle / Pop-Out */
   @keyframes logoPopIn {
-    0% { opacity: 0; transform: scale(0.28) translateY(18px) rotate(-8deg); }
-    64% { opacity: 1; transform: scale(1.13) translateY(-4px) rotate(2deg); }
+    0% { opacity: 0; transform: scale(0.28) translateY(16px) rotate(-8deg); }
+    64% { opacity: 1; transform: scale(1.12) translateY(-3px) rotate(2deg); }
     84% { transform: scale(0.96) translateY(1px) rotate(-1deg); }
     100% { opacity: 1; transform: scale(1) translateY(0) rotate(0deg); }
   }
   @keyframes logoPopOut {
     0% { opacity: 1; transform: scale(1) translateY(0); }
-    34% { opacity: 1; transform: scale(1.11) translateY(-4px); }
-    100% { opacity: 0; transform: scale(0.2) translateY(16px) rotate(9deg); }
+    34% { opacity: 1; transform: scale(1.1) translateY(-3px); }
+    100% { opacity: 0; transform: scale(0.2) translateY(14px) rotate(8deg); }
   }
   @keyframes idleAlarm {
     0%, 100% { transform: rotate(0deg) scale(1); }
@@ -66,38 +78,38 @@
   }
   @keyframes idleFloat {
     0%, 100% { transform: translateY(0) scale(1); }
-    50% { transform: translateY(-5px) scale(1.04); }
+    50% { transform: translateY(-4px) scale(1.04); }
   }
 
   /* Locked E1: Horizontal Unfold & Fold */
   @keyframes e1Open {
-    0% { opacity: 0.35; clip-path: inset(0 0 0 82%); transform: scaleY(0.86); }
-    72% { opacity: 1; clip-path: inset(0 0 0 0); transform: scaleY(1.02); }
+    0% { opacity: 0.35; clip-path: inset(0 0 0 82%); transform: scaleY(0.88); }
+    72% { opacity: 1; clip-path: inset(0 0 0 0); transform: scaleY(1.015); }
     100% { opacity: 1; clip-path: inset(0 0 0 0); transform: scaleY(1); }
   }
   @keyframes e1Close {
     0% { opacity: 1; clip-path: inset(0 0 0 0); transform: scaleY(1); }
-    100% { opacity: 0.2; clip-path: inset(0 0 0 84%); transform: scaleY(0.84); }
+    100% { opacity: 0.2; clip-path: inset(0 0 0 84%); transform: scaleY(0.86); }
   }
 
-  .anim-logo-in { animation: logoPopIn 360ms cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
-  .anim-logo-out { animation: logoPopOut 260ms cubic-bezier(0.55, 0.06, 0.68, 0.19) forwards; }
+  .anim-logo-in { animation: logoPopIn 340ms cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+  .anim-logo-out { animation: logoPopOut 250ms cubic-bezier(0.55, 0.06, 0.68, 0.19) forwards; }
   .idle-alarm { animation: idleAlarm 620ms ease-in-out infinite; }
   .idle-timer { animation: idleTimer 860ms ease-in-out infinite; }
   .idle-float { animation: idleFloat 960ms ease-in-out infinite; }
-  .open-e1 { animation: e1Open 360ms cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
-  .close-e1 { animation: e1Close 240ms cubic-bezier(0.4, 0, 1, 1) forwards; }
+  .open-e1 { animation: e1Open 340ms cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+  .close-e1 { animation: e1Close 230ms cubic-bezier(0.4, 0, 1, 1) forwards; }
 
   .emblem-solo {
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    padding: 4px;
+    padding: 4px 10px;
     background: transparent;
   }
 
-  /* 4 Card Shells (N1, N2, N3, N4) */
+  /* Polished 4 Card Shells (N1, N2, N3, N4) */
   .nc-wrap {
     width: 100%;
     color: #f0e8dc;
@@ -105,12 +117,13 @@
   }
   .n1-shell {
     position: relative;
-    background: rgba(9, 8, 10, 0.97);
+    background: #0c0a0f;
     border: 1px solid var(--cat-border);
-    clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 0 100%);
-    padding: 12px 14px 12px 16px;
+    clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%);
+    padding: 12px 14px 14px 16px;
     overflow: hidden;
   }
+  .n1-shell.has-bar { padding-bottom: 17px; }
   .n1-shell::before {
     content: "";
     position: absolute; top: 0; left: 0; width: 4px; height: 100%;
@@ -118,7 +131,7 @@
   }
   .n1-shell::after {
     content: "";
-    position: absolute; top: 0; right: 0; width: 17px; height: 17px;
+    position: absolute; top: 0; right: 0; width: 15px; height: 15px;
     background: linear-gradient(225deg, var(--cat-color) 50%, transparent 50%);
     pointer-events: none;
   }
@@ -126,45 +139,54 @@
   .n2-wrap {
     display: flex;
     align-items: stretch;
-    gap: 7px;
+    gap: 6px;
   }
   .n2-left {
-    width: 66px;
-    flex: 0 0 66px;
-    background: rgba(9, 8, 10, 0.97);
+    width: 68px;
+    flex: 0 0 68px;
+    position: relative;
+    background: #0c0a0f;
     border: 1px solid var(--cat-border);
-    border-radius: 10px 4px 4px 10px;
+    border-radius: 6px 2px 2px 6px;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 4px;
-    padding: 8px 4px;
+    gap: 5px;
+    padding: 10px 6px;
+    overflow: hidden;
+  }
+  .n2-left::before {
+    content: "";
+    position: absolute; top: 0; left: 0; right: 0; height: 3px;
+    background: var(--cat-color);
   }
   .n2-right {
     flex: 1;
     min-width: 0;
     position: relative;
-    background: rgba(9, 8, 10, 0.96);
+    background: #0c0a0f;
     border: 1px solid rgba(240, 232, 220, 0.18);
-    border-radius: 4px 10px 10px 4px;
-    padding: 11px 13px;
+    border-radius: 2px 6px 6px 2px;
+    padding: 12px 14px 14px;
     overflow: hidden;
   }
+  .n2-right.has-bar { padding-bottom: 17px; }
 
   .n3-shell {
     position: relative;
-    background: rgba(9, 8, 10, 0.97);
+    background: #0c0a0f;
     border: 1px solid rgba(240, 232, 220, 0.16);
     border-top: 3px solid var(--cat-color);
-    border-radius: 0 0 14px 14px;
-    padding: 11px 14px;
+    border-radius: 0 0 12px 12px;
+    padding: 12px 14px 14px;
     overflow: hidden;
   }
+  .n3-shell.has-bar { padding-bottom: 17px; }
 
   .n4-shell {
     position: relative;
-    background: rgba(9, 8, 10, 0.98);
+    background: #0c0a0f;
     border: 1px solid var(--cat-border);
     overflow: hidden;
   }
@@ -181,16 +203,17 @@
     letter-spacing: 0.16em;
   }
   .n4-body {
-    padding: 10px 13px 12px;
+    padding: 11px 14px 13px;
     display: flex;
     align-items: center;
-    gap: 11px;
+    gap: 12px;
   }
+  .n4-body.has-bar { padding-bottom: 16px; }
 
   .row {
     display: flex;
     align-items: flex-start;
-    gap: 11px;
+    gap: 12px;
   }
   .icon-box {
     width: 44px;
@@ -198,6 +221,8 @@
     flex: 0 0 44px;
     display: grid;
     place-items: center;
+    background: rgba(240, 232, 220, 0.03);
+    border: 1px solid rgba(240, 232, 220, 0.08);
   }
   .text-col {
     flex: 1;
@@ -230,6 +255,20 @@
     background: rgba(240, 232, 220, 0.12);
     color: #f0e8dc;
   }
+  .status-pill {
+    font-family: "JetBrains Mono", "Consolas", monospace;
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    padding: 1px 6px;
+    border: 1px solid var(--cat-border);
+    color: var(--cat-color);
+  }
+  .status-pill.snoozed {
+    border-color: rgba(242, 201, 76, 0.7);
+    color: #f2c94c;
+    background: rgba(242, 201, 76, 0.12);
+  }
   .time-lbl {
     font-family: "JetBrains Mono", "Consolas", monospace;
     font-size: 10px;
@@ -242,16 +281,16 @@
     letter-spacing: 0.04em;
     text-transform: uppercase;
     color: #f0e8dc;
-    margin-top: 2px;
+    margin-top: 3px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
   .body {
     font-size: 11.5px;
-    line-height: 1.3;
-    color: #9e9499;
-    margin-top: 1px;
+    line-height: 1.35;
+    color: #a3999f;
+    margin-top: 2px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -259,8 +298,8 @@
   .actions {
     display: flex;
     align-items: center;
-    gap: 6px;
-    margin-top: 8px;
+    gap: 7px;
+    margin-top: 9px;
   }
   button {
     font-family: inherit;
@@ -271,17 +310,19 @@
     font-weight: 700;
     letter-spacing: 0.1em;
     text-transform: uppercase;
-    padding: 4px 9px;
+    padding: 5px 11px;
     border: 1px solid rgba(240, 232, 220, 0.24);
-    background: transparent;
+    background: rgba(240, 232, 220, 0.03);
     color: #f0e8dc;
+    transition: background-color 120ms ease, border-color 120ms ease;
   }
-  .act-btn:hover { border-color: var(--cat-color); background: rgba(255, 255, 255, 0.08); }
+  .act-btn:hover { border-color: var(--cat-color); background: rgba(255, 255, 255, 0.09); }
   .act-btn.primary {
     background: var(--cat-color);
     border-color: var(--cat-color);
     color: var(--cat-ink);
   }
+  .act-btn.primary:hover { filter: brightness(1.08); }
   .close-btn {
     border: 0;
     background: transparent;
@@ -320,14 +361,15 @@
   <script>
     var CAT_META = {
       alarm:  { label: "ALARM",  eyebrow: "CHRONOS // ALARM",  color: "#ff2846", idle: "idle-alarm", persistent: true,  durationMs: 0 },
-      timer:  { label: "TIMER",  eyebrow: "CHRONOS // TIMER",  color: "#ff6b35", idle: "idle-timer", persistent: false, durationMs: 7000 },
-      task:   { label: "TASK",   eyebrow: "CHRONOS // TASK",   color: "#f0e8dc", idle: "idle-float", persistent: false, durationMs: 8000 },
-      prayer: { label: "PRAYER", eyebrow: "CHRONOS // PRAYER", color: "#f2c94c", idle: "idle-float", persistent: false, durationMs: 10000 },
-      date:   { label: "DATE",   eyebrow: "CHRONOS // DATE",   color: "#94b8d7", idle: "idle-float", persistent: false, durationMs: 8000 }
+      timer:  { label: "TIMER",  eyebrow: "CHRONOS // TIMER",  color: "#ff6b35", idle: "idle-timer", persistent: false, durationMs: 5000 },
+      task:   { label: "TASK",   eyebrow: "CHRONOS // TASK",   color: "#f0e8dc", idle: "idle-float", persistent: false, durationMs: 6000 },
+      prayer: { label: "PRAYER", eyebrow: "CHRONOS // PRAYER", color: "#f2c94c", idle: "idle-float", persistent: false, durationMs: 8000 },
+      date:   { label: "DATE",   eyebrow: "CHRONOS // DATE",   color: "#94b8d7", idle: "idle-float", persistent: false, durationMs: 6000 }
     };
 
     var currentItem = null;
     var queueCount = 0;
+    var stage = 0; // 0=idle, 1=emblem, 2=card, 3=closing
     var phaseTimers = [];
     var lifeRaf = null;
     var lifeRemaining = 0;
@@ -433,61 +475,43 @@
       '</svg>';
     }
 
-    function playSFX(kind, catKey) {
+    function playSFX(kind) {
       try {
         if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
         if (audioCtx.state === "suspended") audioCtx.resume();
         var now = audioCtx.currentTime;
-        if (kind === "pop-in") {
-          var tones = ({
-            alarm: [660, 880, 1174],
-            timer: [523.25, 783.99],
-            task: [587.33, 880],
-            prayer: [440, 554.37, 659.25],
-            date: [493.88, 739.99]
-          })[catKey] || [523, 784];
-          tones.forEach(function (f, i) {
-            var o = audioCtx.createOscillator();
-            var g = audioCtx.createGain();
-            o.type = catKey === "prayer" ? "sine" : "triangle";
-            o.frequency.setValueAtTime(f, now + i * 0.085);
-            g.gain.setValueAtTime(0.001, now + i * 0.085);
-            g.gain.exponentialRampToValueAtTime(0.09, now + i * 0.085 + 0.02);
-            g.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.085 + 0.34);
-            o.connect(g); g.connect(audioCtx.destination);
-            o.start(now + i * 0.085); o.stop(now + i * 0.085 + 0.36);
-          });
-        } else if (kind === "expand") {
+        if (kind === "expand") {
           var o2 = audioCtx.createOscillator();
           var g2 = audioCtx.createGain();
           o2.type = "sine";
           o2.frequency.setValueAtTime(240, now);
-          o2.frequency.exponentialRampToValueAtTime(520, now + 0.14);
+          o2.frequency.exponentialRampToValueAtTime(520, now + 0.12);
           g2.gain.setValueAtTime(0.001, now);
-          g2.gain.exponentialRampToValueAtTime(0.05, now + 0.02);
-          g2.gain.exponentialRampToValueAtTime(0.0001, now + 0.16);
+          g2.gain.exponentialRampToValueAtTime(0.04, now + 0.02);
+          g2.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
           o2.connect(g2); g2.connect(audioCtx.destination);
-          o2.start(now); o2.stop(now + 0.17);
+          o2.start(now); o2.stop(now + 0.15);
         } else if (kind === "pop-out") {
           var o3 = audioCtx.createOscillator();
           var g3 = audioCtx.createGain();
           o3.type = "triangle";
-          o3.frequency.setValueAtTime(520, now);
-          o3.frequency.exponentialRampToValueAtTime(190, now + 0.15);
+          o3.frequency.setValueAtTime(480, now);
+          o3.frequency.exponentialRampToValueAtTime(190, now + 0.13);
           g3.gain.setValueAtTime(0.001, now);
-          g3.gain.exponentialRampToValueAtTime(0.05, now + 0.015);
-          g3.gain.exponentialRampToValueAtTime(0.0001, now + 0.16);
+          g3.gain.exponentialRampToValueAtTime(0.04, now + 0.015);
+          g3.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
           o3.connect(g3); g3.connect(audioCtx.destination);
-          o3.start(now); o3.stop(now + 0.17);
+          o3.start(now); o3.stop(now + 0.15);
         }
       } catch (e) {}
     }
 
     function buildActions(item) {
       if (item.cat === "alarm") {
+        var snoozed = item.alarmState === "snoozed";
         return '<div class="actions">' +
           '<button type="button" class="act-btn primary" data-act="stop-alarm">STOP ALARM</button>' +
-          '<button type="button" class="act-btn" data-act="snooze">SNOOZE 5M</button>' +
+          (snoozed ? "" : '<button type="button" class="act-btn" data-act="snooze">SNOOZE 5M</button>') +
         '</div>';
       }
       if (item.cat === "task") {
@@ -515,12 +539,13 @@
       }
     }
 
-    function startCountdown(totalMs, myRun) {
-      lifeTotal = totalMs;
-      lifeRemaining = totalMs;
+    function startCountdown(totalMs, myRun, autoCloseOnZero) {
+      if (lifeRaf) { cancelAnimationFrame(lifeRaf); lifeRaf = null; }
+      lifeTotal = Math.max(1000, totalMs);
+      lifeRemaining = lifeTotal;
       lifeLastTs = performance.now();
       function step(ts) {
-        if (runId !== myRun) return;
+        if (runId !== myRun || stage !== 2) return;
         var dt = ts - lifeLastTs;
         lifeLastTs = ts;
         if (!isHovered) {
@@ -532,7 +557,7 @@
           bar.style.transform = "scaleX(" + ratio.toFixed(4) + ")";
         }
         if (lifeRemaining <= 0) {
-          runStage3(myRun);
+          if (autoCloseOnZero) runStage3(myRun);
           return;
         }
         lifeRaf = requestAnimationFrame(step);
@@ -540,40 +565,50 @@
       lifeRaf = requestAnimationFrame(step);
     }
 
-    function renderStage2(item, myRun) {
+    function renderStage2(item, myRun, animateOpen) {
       if (runId !== myRun) return;
+      stage = 2;
       var meta = CAT_META[item.cat] || CAT_META.timer;
+      var isAlarm = item.cat === "alarm";
+      var isSnoozed = isAlarm && item.alarmState === "snoozed";
       var color = item.color || meta.color;
       var ink = getInk(color);
-      var glow = hexToGlow(color, 0.44);
+      var glow = hexToGlow(color, 0.35);
       var shell = item.shell || "n1";
-      var persistent = item.persistent !== undefined ? !!item.persistent : meta.persistent;
-      var durMs = item.durationMs || meta.durationMs || 8000;
+      var persistent = isAlarm || (item.persistent !== undefined ? !!item.persistent : meta.persistent);
+      var showBar = !persistent;
+      var durMs = Math.max(2500, Number(item.durationMs) || meta.durationMs || 5000);
       var now = new Date();
       var timeStr = item.time || (String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0"));
       var qHtml = '<span id="q-pill" class="q-pill" style="display:' + (queueCount > 0 ? "inline-block" : "none") + '">+' + queueCount + '</span>';
-      var rightTime = persistent ? '<span class="time-lbl" style="color:' + color + '">RINGING</span>' : '<span class="time-lbl">' + esc(timeStr) + '</span>';
+      var rightBadge = isAlarm
+        ? '<span class="status-pill ' + (isSnoozed ? "snoozed" : "") + '">' + (isSnoozed ? "SNOOZED" : "RINGING") + '</span>'
+        : '<span class="time-lbl">' + esc(timeStr) + '</span>';
+      // Alarm CANNOT be closed with X — only STOP ALARM stops and closes it!
+      var closeHtml = isAlarm ? "" : '<button type="button" class="close-btn" data-act="dismiss" aria-label="Dismiss">&times;</button>';
+      var closeInvHtml = isAlarm ? "" : '<button type="button" class="close-btn close-btn-inv" data-act="dismiss" aria-label="Dismiss">&times;</button>';
       var acts = buildActions(item);
-      var lifeHtml = persistent ? "" : '<div class="life-track"><div id="life-fill" class="life-fill"></div></div>';
+      var lifeHtml = showBar ? '<div class="life-track"><div id="life-fill" class="life-fill"></div></div>' : "";
+      var barCls = showBar ? "has-bar" : "";
       var vars = "--cat-color:" + color + ";--cat-border:" + color + "99;--cat-ink:" + ink + ";--cat-glow:" + glow + ";";
 
       var inner = "";
       if (shell === "n2") {
         inner = '<div class="n2-wrap">' +
-          '<div class="n2-left r1-raise">' + badgeSVG(item.cat, color, 34) + '<span style="font-size:9px;font-family:JetBrains Mono,monospace;font-weight:700;color:' + color + '">' + meta.label + '</span></div>' +
-          '<div class="n2-right">' +
-            '<div class="top-meta"><span class="eyebrow">' + meta.eyebrow + '</span><div class="meta-right">' + qHtml + rightTime + '<button type="button" class="close-btn" data-act="dismiss" aria-label="Dismiss">&times;</button></div></div>' +
+          '<div class="n2-left r1-in-card">' + badgeSVG(item.cat, color, 34) + '<span style="font-size:9px;font-family:JetBrains Mono,monospace;font-weight:700;letter-spacing:0.08em;color:' + color + '">' + meta.label + '</span></div>' +
+          '<div class="n2-right ' + barCls + '">' +
+            '<div class="top-meta"><span class="eyebrow">' + meta.eyebrow + '</span><div class="meta-right">' + qHtml + rightBadge + closeHtml + '</div></div>' +
             '<div class="title">' + esc(item.title) + '</div>' +
             '<div class="body">' + esc(item.body) + '</div>' +
             acts + lifeHtml +
           '</div>' +
         '</div>';
       } else if (shell === "n3") {
-        inner = '<div class="n3-shell">' +
+        inner = '<div class="n3-shell ' + barCls + '">' +
           '<div class="row">' +
-            '<div class="icon-box r1-raise">' + badgeSVG(item.cat, color, 36) + '</div>' +
+            '<div class="icon-box r1-in-card">' + badgeSVG(item.cat, color, 34) + '</div>' +
             '<div class="text-col">' +
-              '<div class="top-meta"><span class="eyebrow">' + meta.eyebrow + '</span><div class="meta-right">' + qHtml + rightTime + '<button type="button" class="close-btn" data-act="dismiss" aria-label="Dismiss">&times;</button></div></div>' +
+              '<div class="top-meta"><span class="eyebrow">' + meta.eyebrow + '</span><div class="meta-right">' + qHtml + rightBadge + closeHtml + '</div></div>' +
               '<div class="title">' + esc(item.title) + '</div>' +
               '<div class="body">' + esc(item.body) + '</div>' +
               acts +
@@ -582,18 +617,18 @@
         '</div>';
       } else if (shell === "n4") {
         inner = '<div class="n4-shell">' +
-          '<div class="n4-head"><span>' + meta.eyebrow + '</span><div class="meta-right">' + qHtml + '<span>' + (persistent ? "RINGING" : esc(timeStr)) + '</span><button type="button" class="close-btn close-btn-inv" data-act="dismiss" aria-label="Dismiss">&times;</button></div></div>' +
-          '<div class="n4-body">' +
-            '<div class="icon-box r1-raise">' + badgeSVG(item.cat, color, 38) + '</div>' +
+          '<div class="n4-head"><span>' + meta.eyebrow + '</span><div class="meta-right">' + qHtml + '<span>' + (isAlarm ? (isSnoozed ? "SNOOZED" : "RINGING") : esc(timeStr)) + '</span>' + closeInvHtml + '</div></div>' +
+          '<div class="n4-body ' + barCls + '">' +
+            '<div class="icon-box r1-in-card">' + badgeSVG(item.cat, color, 34) + '</div>' +
             '<div class="text-col"><div class="title">' + esc(item.title) + '</div><div class="body">' + esc(item.body) + '</div>' + acts + '</div>' +
           '</div>' + lifeHtml +
         '</div>';
       } else {
-        inner = '<div class="n1-shell">' +
+        inner = '<div class="n1-shell ' + barCls + '">' +
           '<div class="row">' +
-            '<div class="icon-box r1-raise">' + badgeSVG(item.cat, color, 38) + '</div>' +
+            '<div class="icon-box r1-in-card">' + badgeSVG(item.cat, color, 34) + '</div>' +
             '<div class="text-col">' +
-              '<div class="top-meta"><span class="eyebrow">' + meta.eyebrow + '</span><div class="meta-right">' + qHtml + rightTime + '<button type="button" class="close-btn" data-act="dismiss" aria-label="Dismiss">&times;</button></div></div>' +
+              '<div class="top-meta"><span class="eyebrow">' + meta.eyebrow + '</span><div class="meta-right">' + qHtml + rightBadge + closeHtml + '</div></div>' +
               '<div class="title">' + esc(item.title) + '</div>' +
               '<div class="body">' + esc(item.body) + '</div>' +
               acts +
@@ -603,8 +638,8 @@
       }
 
       var mount = document.getElementById("mount");
-      mount.innerHTML = '<div id="active-card" class="nc-wrap open-e1" style="' + vars + '">' + inner + '</div>';
-      playSFX("expand", item.cat);
+      mount.innerHTML = '<div id="active-card" class="nc-wrap ' + (animateOpen ? "open-e1" : "") + '" style="' + vars + '">' + inner + '</div>';
+      if (animateOpen) playSFX("expand");
 
       var cardEl = document.getElementById("active-card");
       cardEl.addEventListener("mouseenter", function () { isHovered = true; });
@@ -614,7 +649,18 @@
         if (btn) {
           e.stopPropagation();
           var act = btn.dataset.act;
+          if (act === "snooze") {
+            // Alarm stays open in SNOOZED state — main updates it in place
+            invoke("overlay_action", { action: "snooze", payload: currentItem });
+            return;
+          }
+          if (act === "stop-alarm") {
+            invoke("overlay_action", { action: "stop-alarm", payload: currentItem });
+            runStage3(myRun);
+            return;
+          }
           if (act === "dismiss") {
+            invoke("overlay_action", { action: "dismiss", payload: currentItem });
             runStage3(myRun);
             return;
           }
@@ -622,19 +668,25 @@
           runStage3(myRun);
           return;
         }
-        invoke("focus_main");
+        // Alarm cannot be dismissed by clicking the card background
+        if (!isAlarm) {
+          invoke("overlay_action", { action: "dismiss", payload: currentItem });
+          invoke("focus_main");
+        }
       });
 
-      if (!persistent) {
-        startCountdown(durMs, myRun);
+      if (showBar) {
+        // When audioSynced is true, audio onEnded drives closing; bar visually tracks audio duration.
+        startCountdown(durMs, myRun, !item.audioSynced);
       }
     }
 
     function runStage3(myRun) {
-      if (runId !== myRun) return;
+      if (runId !== myRun || stage === 3) return;
+      stage = 3;
       clearAllTimers();
       var item = currentItem;
-      if (!item) { invoke("overlay_done"); return; }
+      if (!item) { stage = 0; invoke("overlay_done"); return; }
       var meta = CAT_META[item.cat] || CAT_META.timer;
       var color = item.color || meta.color;
       var glow = hexToGlow(color, 0.44);
@@ -644,25 +696,26 @@
 
       function showExitEmblem() {
         if (runId !== myRun) return;
-        mount.innerHTML = '<div id="exit-emblem" class="emblem-solo r1-raise" style="' + vars + '">' + badgeSVG(item.cat, color, 62) + '<div class="shadow-oval"></div></div>';
+        mount.innerHTML = '<div id="exit-emblem" class="emblem-solo r1-raise" style="' + vars + '">' + badgeSVG(item.cat, color, 58) + '<div class="shadow-oval"></div></div>';
         phaseTimers.push(setTimeout(function () {
           if (runId !== myRun) return;
-          playSFX("pop-out", item.cat);
+          playSFX("pop-out");
           var ex = document.getElementById("exit-emblem");
           if (ex) ex.classList.add("anim-logo-out");
           phaseTimers.push(setTimeout(function () {
             if (runId !== myRun) return;
             mount.innerHTML = "";
             currentItem = null;
+            stage = 0;
             invoke("overlay_done");
-          }, 270));
-        }, 180));
+          }, 260));
+        }, 160));
       }
 
       if (card) {
         card.classList.remove("open-e1");
         card.classList.add("close-e1");
-        phaseTimers.push(setTimeout(showExitEmblem, 240));
+        phaseTimers.push(setTimeout(showExitEmblem, 230));
       } else {
         showExitEmblem();
       }
@@ -673,34 +726,53 @@
       updateQueueBadge();
     };
 
+    window.__overlayUpdate = function (patch) {
+      if (!currentItem || !patch) return;
+      Object.assign(currentItem, patch);
+      if (stage === 2) {
+        if (patch.alarmState !== undefined || patch.body !== undefined || patch.title !== undefined) {
+          renderStage2(currentItem, runId, false);
+        } else if (patch.durationMs && !currentItem.persistent) {
+          startCountdown(Number(patch.durationMs), runId, !currentItem.audioSynced);
+        }
+      }
+    };
+
+    window.__overlayClose = function () {
+      if (!currentItem) return;
+      runStage3(runId);
+    };
+
     window.__overlayRender = function (item) {
       if (!item) return;
       clearAllTimers();
       runId += 1;
       var myRun = runId;
+      stage = 1;
       isHovered = false;
       currentItem = item;
       queueCount = Number(item.queueCount) || 0;
 
       var meta = CAT_META[item.cat] || CAT_META.timer;
       var color = item.color || meta.color;
-      var glow = hexToGlow(color, 0.46);
+      var glow = hexToGlow(color, 0.44);
       var dwellMs = Math.max(600, Math.min(2500, Number(item.dwellMs) || 1500));
       var mount = document.getElementById("mount");
-      mount.className = item.position === "top-center" ? "align-center" : "";
+      mount.className = item.position === "top-center"
+        ? "pos-top-center"
+        : (item.position === "top-right" ? "pos-top-right" : "");
 
-      // Stage 1: Standalone Raised R1 Badge + Idle + SFX
+      // Stage 1: Standalone Raised R1 Badge + Idle (App audio plays in sync!)
       var vars = "--cat-color:" + color + ";--cat-glow:" + glow + ";";
       mount.innerHTML =
         '<div class="emblem-solo r1-raise anim-logo-in" style="' + vars + '">' +
-          '<div class="' + meta.idle + '">' + badgeSVG(item.cat, color, 68) + '</div>' +
+          '<div class="' + meta.idle + '">' + badgeSVG(item.cat, color, 62) + '</div>' +
           '<div class="shadow-oval"></div>' +
         '</div>';
-      playSFX("pop-in", item.cat);
 
       // Stage 2: E1 Horizontal Unfold into full card
       phaseTimers.push(setTimeout(function () {
-        renderStage2(item, myRun);
+        renderStage2(item, myRun, true);
       }, dwellMs));
     };
 
